@@ -15,4 +15,4 @@ export {
   type ProductModuleId,
   type TenantProductConfig
 } from './product-catalog.model';
-export { TenantProductService } from './tenant-product.service';
+export { TenantProductService, type Agency } from './tenant-product.service';

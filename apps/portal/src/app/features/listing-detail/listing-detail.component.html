@@ -1,1 +1,143 @@
-<ion-content fullscreen="true">@if (listing(); as item) { <main class="shell"><a class="back" routerLink="/buscar"><ion-icon name="arrow-back-outline"></ion-icon> Volver a resultados</a><section class="gallery"><img [src]="item.imageUrl" [alt]="item.name"></section><section class="layout"><article><div class="title-row"><div><span class="eyebrow">{{ item.category }}</span><h1>{{ item.name }}</h1></div><ion-button fill="outline" class="favorite" aria-label="Guardar como favorito" (click)="travelStore.toggleFavorite(item.id)"><ion-icon name="heart-outline" slot="icon-only"></ion-icon></ion-button></div><p class="location"><ion-icon name="location-outline"></ion-icon>{{ item.location }}, {{ item.province }}</p><p class="rating"><ion-icon name="star"></ion-icon>{{ item.rating }} · {{ item.reviewCount }} opiniones</p><hr><h2>Una estancia con identidad local.</h2><p class="description">{{ item.shortDescription }}</p><h2>Lo que incluye</h2><ul>@for (amenity of item.amenities; track amenity) { <li><ion-icon name="checkmark-circle-outline"></ion-icon>{{ amenity }}</li> }</ul><section class="itinerary-control"><div><span>Guárdalo en tu itinerario</span><input [(ngModel)]="itineraryDate" type="date" aria-label="Fecha para el itinerario"></div><ion-button fill="outline" [disabled]="!itineraryDate" (click)="addToItinerary(item.id)"><ion-icon name="calendar-outline" slot="start"></ion-icon>Añadir</ion-button></section></article><aside><span>Oferta de demostración</span><strong>Desde {{ item.nightlyPrice }} {{ item.currency }}</strong><small>por noche · hasta {{ item.capacity }} viajeros</small><ion-button expand="block" color="secondary" (click)="travelStore.addToCart(item.id)">Añadir al carrito</ion-button><p>La solicitud se confirma con el proveedor al conectar tarifas y cupos reales.</p></aside></section></main> } @else { <main class="shell missing"><h1>Esta oferta no está disponible.</h1><ion-button routerLink="/buscar">Volver al catálogo</ion-button></main> }</ion-content>
+<ion-content fullscreen="true">
+  @if (listing(); as item) {
+    <main class="shell">
+      <a
+        class="back"
+        [routerLink]="
+          item.category === 'experience'
+            ? '/experiencias'
+            : item.category === 'transport'
+              ? '/transporte'
+              : '/buscar'
+        "
+        [queryParams]="catalogQuery()"
+        queryParamsHandling="replace"
+        ><ion-icon name="arrow-back-outline"></ion-icon>Volver al catálogo</a
+      >
+      <header class="offer-heading">
+          <div class="title-row">
+            <div>
+              <span class="eyebrow">{{ item.category }}</span>
+              <h1>{{ item.name }}</h1>
+            </div>
+            <ion-button
+              fill="outline"
+              class="favorite"
+              [attr.aria-label]="
+                isFavorite() ? 'Quitar de favoritos' : 'Guardar como favorito'
+              "
+              [attr.aria-pressed]="isFavorite()"
+              (click)="travelStore.toggleFavorite(item.id)"
+              ><ion-icon
+                [name]="isFavorite() ? 'heart' : 'heart-outline'"
+                slot="icon-only"
+              ></ion-icon
+            ></ion-button>
+          </div>
+          <p class="location">
+            <ion-icon name="location-outline"></ion-icon>{{ item.location }},
+            {{ item.province }}
+          </p>
+          @if (item.reviewCount) {
+            <p class="rating">
+              <ion-icon name="star"></ion-icon>{{ item.rating }} ·
+              {{ item.reviewCount }} opiniones
+            </p>
+          }
+      </header>
+      <div class="layout">
+        <figure class="gallery">
+          <img viajesImage [src]="item.imageUrl" [alt]="item.source.sourceName === 'demo' ? 'Fotografía ilustrativa' : item.name" />
+          @if (item.source.sourceName === "demo") {
+            <figcaption>Fotografía ilustrativa · catálogo de demostración</figcaption>
+          }
+        </figure>
+        <aside>
+          <span>{{
+            item.source.sourceName === "demo"
+              ? "Oferta de demostración"
+              : product.config().branding.productName
+          }}</span
+          ><strong>Desde {{ item.nightlyPrice }} {{ item.currency }}</strong
+          ><small
+            >por {{ priceUnits[item.priceUnit || "night"] }} · hasta
+            {{ item.capacity }} viajeros por unidad</small
+          >
+          @if (accommodation()) {
+            @if (hasRequestedStay()) {
+              <dl class="stay-data">
+                @if (stay().checkIn || stay().checkOut) {
+                  <div><dt>Estancia</dt><dd>{{ formatStayDate(stay().checkIn) }} → {{ formatStayDate(stay().checkOut) }}</dd></div>
+                }
+                <div><dt>Ocupación</dt><dd>{{ stay().guests }} {{ stay().guests === 1 ? "viajero" : "viajeros" }} · {{ stay().rooms }} {{ stay().rooms === 1 ? "habitación" : "habitaciones" }}</dd></div>
+              </dl>
+            }
+            <ion-button expand="block" color="secondary" [disabled]="!product.sellingEnabled()" (click)="requestAvailability(item.id)">Solicitar disponibilidad</ion-button>
+            @if (pendingConflict()) {
+              <p role="status">Revisa las fechas o los datos de este alojamiento antes de continuar.</p>
+              @if (isInCart()) {
+                <a routerLink="/viajes" [queryParams]="agencyQuery()" queryParamsHandling="replace">Revisar mis opciones</a>
+              }
+            }
+            @if (!product.sellingEnabled()) { <p>La agencia tiene las nuevas solicitudes pausadas.</p> }
+            <p>Revisa tus datos antes de enviar. La agencia confirma disponibilidad y precio final; no se cobra nada ahora.</p>
+          } @else {
+            <ion-button expand="block" color="secondary" [disabled]="!product.sellingEnabled()" (click)="travelStore.addToCart(item.id)">{{
+              isInCart() ? "Añadir otra unidad" : "Añadir al carrito"
+            }}</ion-button>
+            @if (isInCart()) { <ion-button fill="outline" routerLink="/viajes">Ver carrito</ion-button> }
+            <p>La agencia confirmará disponibilidad, precio final y condiciones antes de reservar.</p>
+          }
+          @if (product.config().branding.contactEmail) {
+            <a [href]="'mailto:' + product.config().branding.contactEmail"
+              >Contactar con la agencia</a
+            >
+          }
+        </aside>
+        <article>
+          <h2>Conoce esta propuesta.</h2>
+          <p class="description">{{ item.shortDescription }}</p>
+          @if (amenities().length) {
+            <h2>Lo que incluye</h2>
+            <ul>
+              @for (amenity of amenities(); track amenity) {
+                <li>
+                  <ion-icon name="checkmark-circle-outline"></ion-icon
+                  >{{ amenity }}
+                </li>
+              }
+            </ul>
+          }
+          <section class="itinerary-control">
+            <div>
+              <span>Guárdalo en tu itinerario</span
+              ><input
+                [(ngModel)]="itineraryDate"
+                [min]="minDate"
+                type="date"
+                aria-label="Fecha para el itinerario"
+              />
+              @if (itineraryFeedback()) {
+                <small role="status" aria-live="polite">{{
+                  itineraryFeedback()
+                }}</small>
+              }
+            </div>
+            <ion-button
+              fill="outline"
+              [disabled]="!itineraryDate || itineraryDate < minDate"
+              (click)="addToItinerary(item.id)"
+              ><ion-icon name="calendar-outline" slot="start"></ion-icon
+              >Añadir</ion-button
+            >
+          </section>
+        </article>
+      </div>
+    </main>
+  } @else {
+    <main class="shell missing">
+      <h1>Esta oferta no está disponible.</h1>
+      <ion-button routerLink="/buscar">Volver al catálogo</ion-button>
+    </main>
+  }
+</ion-content>

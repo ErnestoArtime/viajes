@@ -1,1 +1,147 @@
-<ion-content><main class="shell">@if (confirmation(); as reference) { <section class="confirmation"><ion-icon name="checkmark-circle-outline"></ion-icon><span>Solicitud recibida</span><h1>Tu viaje está en preparación.</h1><p>Referencia <strong>{{ reference }}</strong>. Un proveedor confirmará disponibilidad, importe y depósito antes de emitir tu voucher.</p><ion-button routerLink="/viajes">Ver mis viajes</ion-button></section> } @else { <header><a routerLink="/viajes">← Volver al carrito</a><span class="eyebrow">Solicitud de reserva</span><h1>Confirma tus datos.</h1><p>No se solicita pago ahora. El precio final se calcula y confirma con el proveedor.</p></header><div class="layout"><section class="form"><label>Nombre y apellidos<input [ngModel]="contactName()" (ngModelChange)="contactName.set($event)" autocomplete="name" placeholder="Tu nombre"></label><label>Correo de contacto<input [ngModel]="contactEmail()" (ngModelChange)="contactEmail.set($event)" autocomplete="email" type="email" placeholder="nombre@correo.com"></label><label>Teléfono o WhatsApp<input [ngModel]="contactPhone()" (ngModelChange)="contactPhone.set($event)" autocomplete="tel" type="tel" placeholder="Opcional"></label><div class="grid"><label>Entrada<input [ngModel]="checkIn()" (ngModelChange)="checkIn.set($event)" [min]="minDate" type="date"></label><label>Salida<input [ngModel]="checkOut()" (ngModelChange)="checkOut.set($event)" [min]="checkIn()" type="date"></label><label>Huéspedes<input [ngModel]="guests()" (ngModelChange)="updateGuests(+$event)" min="1" type="number"></label><label>Habitaciones<input [ngModel]="rooms()" (ngModelChange)="updateRooms(+$event)" min="1" type="number"></label></div><label>Comentarios<textarea [ngModel]="notes()" (ngModelChange)="notes.set($event)"></textarea></label><div class="notice"><ion-icon name="lock-closed-outline"></ion-icon><span>La solicitud se guarda de forma segura y no incluye datos de pago.</span></div><ion-button expand="block" color="secondary" [disabled]="!canSubmit() || submitting()" (click)="confirm()">{{ submitting() ? 'Enviando solicitud...' : 'Enviar solicitud' }}</ion-button>@if (error()) { <p role="alert" class="error">{{ error() }}</p> }</section><aside><h2>Resumen</h2>@for (item of travelStore.cart(); track item.listingId) { <div class="summary-item"><span>{{ item.quantity }} × {{ item.listing.name }}</span><strong>Desde {{ item.listing.nightlyPrice * item.quantity }} {{ item.listing.currency }}</strong></div> }<div class="total"><span>Estimación inicial</span><strong>Desde {{ travelStore.cartTotal() }} USD</strong></div></aside></div> }</main></ion-content>
+<ion-content>
+  <main class="shell">
+    @if (confirmation(); as reference) {
+      <section class="confirmation" aria-labelledby="confirmation-title">
+        <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+        <span>Solicitud recibida</span>
+        <h1 id="confirmation-title">La agencia revisará tu solicitud.</h1>
+        <p>
+          Referencia <strong>{{ reference }}</strong
+          >. Aún no está reservado. La agencia confirmará disponibilidad, precio y condiciones.
+        </p>
+        <ion-button routerLink="/solicitudes">Ver mi solicitud</ion-button>
+      </section>
+    } @else if (!hasCart()) {
+      <section class="empty-checkout" aria-labelledby="empty-checkout-title">
+        <span class="eyebrow">Solicitud de disponibilidad</span>
+        <h1 id="empty-checkout-title">Aún no tienes opciones seleccionadas.</h1>
+        <p>
+          Explora los alojamientos y añade al menos una opción antes de
+          solicitar disponibilidad.
+        </p>
+        <ion-button routerLink="/buscar" color="secondary"
+          >Explorar alojamientos</ion-button
+        >
+      </section>
+    } @else {
+      <header>
+        @if (!retryOriginal()) { <a routerLink="/viajes">← Volver a mis opciones</a> }
+        <span class="eyebrow">Solicitud de disponibilidad</span>
+        <h1>Revisa tu solicitud.</h1>
+        <p>
+          No se solicita pago ahora. El precio final se calcula y confirma con
+          el proveedor.
+        </p>
+        @if (!product.sellingEnabled()) {
+          <p role="alert">
+            La agencia tiene las nuevas solicitudes pausadas. Contacta con ella
+            para más información.
+          </p>
+        }
+      </header>
+      <div class="layout">
+        <section class="form" aria-label="Datos de la solicitud">
+          <fieldset [disabled]="retryOriginal()">
+          <div class="grid">
+            <label
+              >Entrada<input
+                [ngModel]="checkIn()"
+                (ngModelChange)="checkIn.set($event)"
+                [min]="minDate"
+                type="date"
+            /></label>
+            <label
+              >Salida<input
+                [ngModel]="checkOut()"
+                (ngModelChange)="checkOut.set($event)"
+                [min]="checkIn()"
+                type="date"
+            /></label>
+            <label
+              >Huéspedes<input
+                [ngModel]="guests()"
+                (ngModelChange)="updateGuests(+$event)"
+                min="1"
+                type="number"
+            /></label>
+            <label
+              >Habitaciones<input
+                [ngModel]="rooms()"
+                (ngModelChange)="updateRooms(+$event)"
+                min="1"
+                type="number"
+            /></label>
+          </div>
+          @if (!validDates()) { <p class="date-notice">Indica una entrada desde hoy y una salida posterior (hasta 366 noches).</p> }
+          @if (stayConflict()) {
+            <p class="notice" role="status">Las opciones tienen fechas, ocupación o cantidades distintas. Puedes aplicar estos datos a todos los alojamientos o volver a tus opciones.</p>
+            <ion-button fill="outline" [disabled]="!validDates()" (click)="applyStay()">Aplicar estos datos a todos los alojamientos</ion-button>
+          }
+          <label
+            >Nombre y apellidos<input
+              [ngModel]="contactName()"
+              (ngModelChange)="contactName.set($event)"
+              autocomplete="name"
+              placeholder="Tu nombre"
+          /></label>
+          <label
+            >Correo de contacto<input
+              [ngModel]="contactEmail()"
+              (ngModelChange)="contactEmail.set($event)"
+              autocomplete="email"
+              inputmode="email"
+              type="email"
+              placeholder="nombre@correo.com"
+          /></label>
+          <label
+            >Teléfono o WhatsApp<input
+              [ngModel]="contactPhone()"
+              (ngModelChange)="contactPhone.set($event)"
+              autocomplete="tel"
+              inputmode="tel"
+              type="tel"
+              placeholder="Opcional"
+          /></label>
+          <label
+            >Comentarios<textarea
+              [ngModel]="notes()"
+              (ngModelChange)="notes.set($event)"
+              rows="4"
+              placeholder="Necesidades de accesibilidad, horarios u otros detalles (opcional)"
+            ></textarea>
+          </label>
+          </fieldset>
+          <div class="notice">
+            <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon
+            ><span
+              >La solicitud no incluye datos de pago.</span
+            >
+          </div>
+          <ion-button
+            expand="block"
+            color="secondary"
+            [disabled]="!canSubmit() || submitting()"
+            [attr.aria-busy]="submitting()"
+            (click)="confirm()"
+            >{{ submitting() ? "Enviando…" : retryOriginal() ? "Reintentar la misma solicitud" : "Enviar solicitud de disponibilidad" }}</ion-button
+          >
+          @if (error()) {
+            <p role="alert" aria-live="assertive" class="error">
+              {{ error() }}
+            </p>
+          }
+        </section>
+        <aside>
+          <h2>Tarifas de referencia</h2>
+          @for (item of travelStore.cart(); track item.listingId) {
+            <div class="summary-item">
+              <span>{{ item.listing.name }}</span>
+              <strong>Desde {{ item.listing.nightlyPrice }} {{ item.listing.currency }} por {{ priceUnits[item.listing.priceUnit || "night"] }}</strong>
+            </div>
+          }
+          <p>El importe final aún no está confirmado.</p>
+        </aside>
+      </div>
+    }
+  </main>
+</ion-content>

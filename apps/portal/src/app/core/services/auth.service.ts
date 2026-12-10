@@ -1,7 +1,11 @@
-import { Injectable, computed, signal } from '@angular/core';
-import { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
+import { Injectable, computed, signal } from "@angular/core";
+import { AuthChangeEvent, Session, User } from "@supabase/supabase-js";
 
-import { getSupabaseClient, SupabaseConfigurationError, UserRole } from '@viajes/supabase-adapter';
+import {
+  getSupabaseClient,
+  SupabaseConfigurationError,
+  UserRole,
+} from "@viajes/supabase-adapter";
 
 export interface AuthProfile {
   id: string;
@@ -11,7 +15,7 @@ export interface AuthProfile {
   tenantId: string | null;
 }
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class AuthService {
   private readonly client = getSupabaseClient();
   private readonly sessionState = signal<Session | null>(null);
@@ -35,13 +39,19 @@ export class AuthService {
     this.client.auth.onAuthStateChange((_event: AuthChangeEvent, session) => {
       this.sessionState.set(session);
       this.loadingState.set(false);
-      void this.loadProfile(session?.user ?? null);
+      // Auth callbacks run while the session lock is held. Defer API work.
+      setTimeout(() => {
+        void this.loadProfile(session?.user ?? null);
+      }, 0);
     });
   }
 
   async signIn(email: string, password: string): Promise<void> {
     const client = this.requireClient();
-    const { data, error } = await client.auth.signInWithPassword({ email, password });
+    const { data, error } = await client.auth.signInWithPassword({
+      email,
+      password,
+    });
     if (error) {
       throw error;
     }
@@ -49,16 +59,22 @@ export class AuthService {
     await this.loadProfile(data.user);
   }
 
-  async signUp(email: string, password: string, fullName: string): Promise<void> {
+  async signUp(
+    email: string,
+    password: string,
+    fullName: string,
+  ): Promise<void> {
     const client = this.requireClient();
-    const { error } = await client.auth.signUp({
+    const { data, error } = await client.auth.signUp({
       email,
       password,
-      options: { data: { full_name: fullName } }
+      options: { data: { full_name: fullName } },
     });
     if (error) {
       throw error;
     }
+    this.sessionState.set(data.session);
+    if (data.session) await this.loadProfile(data.user);
   }
 
   async signOut(): Promise<void> {
@@ -68,6 +84,7 @@ export class AuthService {
       throw error;
     }
     this.profileState.set(null);
+    this.sessionState.set(null);
   }
 
   hasRole(roles: readonly UserRole[]): boolean {
@@ -98,17 +115,17 @@ export class AuthService {
     }
 
     const { data } = await this.client
-      .from('profiles')
-      .select('id, full_name, role, tenant_id')
-      .eq('id', user.id)
+      .from("profiles")
+      .select("id, full_name, role, tenant_id")
+      .eq("id", user.id)
       .maybeSingle();
 
     this.profileState.set({
       id: user.id,
-      email: user.email ?? '',
+      email: user.email ?? "",
       fullName: data?.full_name ?? null,
-      role: data?.role ?? 'traveler',
-      tenantId: data?.tenant_id ?? null
+      role: data?.role ?? "traveler",
+      tenantId: data?.tenant_id ?? null,
     });
   }
 

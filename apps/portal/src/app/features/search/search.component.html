@@ -1,1 +1,193 @@
-<ion-content><main><section class="search-hero"><div class="shell"><span class="eyebrow">Dormir en Cuba</span><h1>Encuentra un lugar que se sienta tuyo.</h1><p>Hoteles, casas y estancias con identidad local para empezar tu viaje.</p><div class="search-box"><label><ion-icon name="search-outline"></ion-icon><input [ngModel]="query()" (ngModelChange)="updateQuery($event)" placeholder="Busca La Habana, Vinales, playa..."></label><label>Huéspedes<input [ngModel]="guests()" (ngModelChange)="updateGuests(+$event)" min="1" type="number"></label><label>Habitaciones<input [ngModel]="rooms()" (ngModelChange)="updateRooms(+$event)" min="1" type="number"></label><label>Entrada<input [ngModel]="checkIn()" (ngModelChange)="updateCheckIn($event)" type="date"></label><label>Salida<input [ngModel]="checkOut()" (ngModelChange)="updateCheckOut($event)" [min]="checkIn()" type="date"></label></div></div></section><section class="shell results-section"><div class="results-heading"><div><span>{{ listings().length }} opciones</span><h2>Estancias para tu viaje</h2></div><div class="filters">@for (category of categories; track category) { <button type="button" [class.active]="selectedCategory() === category" (click)="selectCategory(category)">{{ categoryLabels[category] }}</button> }</div></div><div class="results">@for (listing of listings(); track listing.id) { <article><a class="image-link" [routerLink]="['/oferta', listing.slug ?? listing.id]"><img [src]="listing.imageUrl" [alt]="listing.name" loading="lazy"></a><div class="body"><div class="meta"><span>{{ categoryLabels[listing.category] }}</span><span><ion-icon name="star"></ion-icon>{{ listing.rating }} · {{ listing.reviewCount }}</span></div><div class="title-row"><a [routerLink]="['/oferta', listing.slug ?? listing.id]"><h3>{{ listing.name }}</h3></a><ion-button fill="clear" aria-label="Guardar favorito" (click)="travelStore.toggleFavorite(listing.id)"><ion-icon name="heart-outline" slot="icon-only"></ion-icon></ion-button></div><p class="place"><ion-icon name="location-outline"></ion-icon>{{ listing.location }}, {{ listing.province }}</p><p class="description">{{ listing.shortDescription }}</p><div class="footer"><div><strong>Desde {{ listing.nightlyPrice }} {{ listing.currency }}</strong><span>por noche</span></div><ion-button fill="clear" [routerLink]="['/oferta', listing.slug ?? listing.id]">Ver oferta</ion-button></div></div></article> } @empty { <div class="empty"><strong>No encontramos opciones con esos criterios.</strong><span>Prueba otro destino o elimina los filtros.</span></div> }</div></section></main></ion-content>
+<ion-content>
+  <main>
+    <section class="search-hero">
+      <div class="shell">
+        <span class="eyebrow">{{
+          catalogType === "transport"
+            ? "Traslados"
+            : catalogType === "experience"
+              ? "Experiencias"
+              : "Alojamientos"
+        }}</span>
+        <h1>{{ heading }}</h1>
+        <p>
+          Explora el catálogo de tu agencia y solicita disponibilidad para tus
+          fechas.
+        </p>
+        <div class="search-box" role="search" aria-label="Filtrar alojamientos">
+          <label class="destination-field"
+            ><span>Destino</span
+            ><span class="input-row"
+              ><ion-icon name="search-outline"></ion-icon
+              ><input
+                [ngModel]="query()"
+                (ngModelChange)="updateQuery($event)"
+                placeholder="La Habana, Viñales, playa…" /></span
+          ></label>
+          <label
+            ><span>Huéspedes</span
+            ><input
+              [ngModel]="guests()"
+              (ngModelChange)="updateGuests(+$event)"
+              min="1"
+              type="number"
+              inputmode="numeric"
+          /></label>
+          <label
+            ><span>Habitaciones</span
+            ><input
+              [ngModel]="rooms()"
+              (ngModelChange)="updateRooms(+$event)"
+              min="1"
+              type="number"
+              inputmode="numeric"
+          /></label>
+          <label
+            ><span>Entrada</span
+            ><input
+              [ngModel]="checkIn()"
+              (ngModelChange)="updateCheckIn($event)" [min]="minDate"
+              type="date"
+              [attr.aria-invalid]="dateRangeError() || null"
+              aria-describedby="date-feedback"
+          /></label>
+          <label
+            ><span>Salida</span
+            ><input
+              [ngModel]="checkOut()"
+              (ngModelChange)="updateCheckOut($event)"
+              [min]="checkIn()"
+              type="date"
+              [attr.aria-invalid]="dateRangeError() || null"
+              aria-describedby="date-feedback"
+          /></label>
+          @if (hasActiveFilters()) {
+            <button class="reset-button" type="button" (click)="resetFilters()">
+              <ion-icon name="refresh-outline"></ion-icon>Restablecer
+            </button>
+          }
+        </div>
+        <p
+          id="date-feedback"
+          class="date-feedback"
+          [class.is-visible]="dateRangeError()"
+          aria-live="polite"
+        >
+          @if (dateRangeError()) {
+            Elige una entrada desde hoy y una salida posterior, para una estancia de hasta 366 noches.
+          }
+        </p>
+      </div>
+    </section>
+
+    <section class="shell results-section" aria-labelledby="results-title">
+      <div class="results-heading">
+        <div>
+          <span aria-live="polite">{{ resultsSummary() }}</span>
+          <h2 id="results-title">Opciones para tu viaje</h2>
+        </div>
+        @if (!catalogType) {
+          <div class="filters" aria-label="Filtrar por tipo">
+            @for (category of categories; track category) {
+              <button
+                type="button"
+                [class.active]="selectedCategory() === category"
+                [attr.aria-pressed]="selectedCategory() === category"
+                (click)="selectCategory(category)"
+              >
+                {{ categoryLabels[category] }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+      <div class="results">
+        @for (listing of listings(); track listing.id) {
+          <article>
+            <a
+              class="image-link"
+              [routerLink]="['/oferta', listing.slug ?? listing.id]" [queryParams]="offerQueryParams()" queryParamsHandling="replace"
+              ><img
+                viajesImage
+                [src]="listing.imageUrl"
+                [alt]="listing.name"
+                loading="lazy"
+            /></a>
+            <div class="body">
+              <div class="meta">
+                <span>{{ categoryLabels[listing.category] }}</span>
+                @if (listing.reviewCount) {
+                  <span
+                    ><ion-icon name="star"></ion-icon>{{ listing.rating }} ·
+                    {{ listing.reviewCount }}</span
+                  >
+                }
+              </div>
+              <div class="title-row">
+                <a [routerLink]="['/oferta', listing.slug ?? listing.id]" [queryParams]="offerQueryParams()" queryParamsHandling="replace"
+                  ><h3>{{ listing.name }}</h3></a
+                ><ion-button
+                  fill="clear"
+                  [class.is-favorite]="travelStore.isFavorite(listing.id)"
+                  [attr.aria-pressed]="travelStore.isFavorite(listing.id)"
+                  [attr.aria-label]="
+                    travelStore.isFavorite(listing.id)
+                      ? 'Quitar de favoritos'
+                      : 'Guardar en favoritos'
+                  "
+                  (click)="travelStore.toggleFavorite(listing.id)"
+                  ><ion-icon
+                    [name]="
+                      travelStore.isFavorite(listing.id)
+                        ? 'heart'
+                        : 'heart-outline'
+                    "
+                    slot="icon-only"
+                  ></ion-icon
+                ></ion-button>
+              </div>
+              <p class="place">
+                <ion-icon name="location-outline"></ion-icon
+                >{{ listing.location }}, {{ listing.province }}
+              </p>
+              <p class="description">{{ listing.shortDescription }}</p>
+              <div class="footer">
+                <div>
+                  <strong
+                    >Desde {{ listing.nightlyPrice }}
+                    {{ listing.currency }}</strong
+                  ><span
+                    >por {{ priceUnits[listing.priceUnit || "night"] }}</span
+                  >
+                </div>
+                <ion-button
+                  fill="clear"
+                  [routerLink]="['/oferta', listing.slug ?? listing.id]" [queryParams]="offerQueryParams()" queryParamsHandling="replace"
+                  >Ver oferta</ion-button
+                >
+              </div>
+            </div>
+          </article>
+        } @empty {
+          <div class="empty" role="status">
+            <strong>{{
+              dateRangeError()
+                ? "Revisa las fechas de tu viaje."
+                : "No encontramos opciones con esos criterios."
+            }}</strong
+            ><span>{{
+              dateRangeError()
+                ? "Corrige el rango para volver a ver alojamientos."
+                : "Prueba otro destino o elimina los filtros."
+            }}</span>
+            @if (hasActiveFilters()) {
+              <ion-button fill="outline" (click)="resetFilters()"
+                >Restablecer filtros</ion-button
+              >
+            }
+          </div>
+        }
+      </div>
+    </section>
+  </main>
+</ion-content>

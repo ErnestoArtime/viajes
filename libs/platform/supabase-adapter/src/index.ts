@@ -3,6 +3,9 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 export interface SupabaseRuntimeConfig {
   url: string;
   anonKey: string;
+  tenantSlug?: string;
+  publicUrl?: string;
+  passwordRecovery?: boolean;
 }
 
 export type UserRole = 'traveler' | 'operator' | 'admin';
@@ -24,7 +27,7 @@ export interface RepositoryPorts {
 }
 
 export const defaultRepositoryPorts: RepositoryPorts = {
-  listingsTable: 'travel_listings',
+  listingsTable: 'listings',
   reservationsTable: 'reservations',
   tenantsTable: 'tenants',
   importJobsTable: 'import_jobs',
@@ -59,7 +62,7 @@ export function getSupabaseClient(): SupabaseClient | null {
 
   const config = getSupabaseRuntimeConfig();
   client = isSupabaseConfigured(config)
-    ? createClient(config.url, config.anonKey, {
+    ? createClient(new URL(config.url, window.location.origin).href.replace(/\/$/, ''), config.anonKey, {
         auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
       })
     : null;

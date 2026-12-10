@@ -65,17 +65,17 @@ export const productModules: ProductModuleDefinition[] = [
 ];
 
 export const commercialPlans: CommercialPlan[] = [
-  { id: 'essential', name: 'Esencial', description: 'Presencia digital para un operador con catalogo propio.', monthlyFromUsd: 79, includedModules: ['catalog', 'booking'], limits: { listings: 30, teamMembers: 3, operators: 1 } },
+  { id: 'essential', name: 'Esencial', description: 'Catálogo propio, cotizaciones, reservas, cupos y equipo de agencia.', monthlyFromUsd: 79, includedModules: ['catalog', 'booking', 'operator-suite', 'traveler-tools'], limits: { listings: 30, teamMembers: 3, operators: 1 } },
   { id: 'marketplace', name: 'Marketplace', description: 'Venta de alojamientos, actividades y traslados desde una sola marca.', monthlyFromUsd: 179, includedModules: ['catalog', 'booking', 'experiences', 'transport', 'traveler-tools', 'operator-suite'], limits: { listings: 250, teamMembers: 12, operators: 5 } },
-  { id: 'operator-pro', name: 'Operador Pro', description: 'Operacion multi-servicio con mercados, contenido y conectores.', monthlyFromUsd: 349, includedModules: ['catalog', 'booking', 'experiences', 'transport', 'traveler-tools', 'operator-suite', 'localization', 'content-seo', 'integrations', 'analytics'], limits: { listings: 1000, teamMembers: 40, operators: 25 } },
-  { id: 'enterprise', name: 'Enterprise', description: 'Plataforma white-label para redes, grupos hoteleros o destinos.', monthlyFromUsd: 0, includedModules: productModules.map(module => module.id), limits: { listings: 'unlimited', teamMembers: 'unlimited', operators: 'unlimited' } }
+  { id: 'operator-pro', name: 'Operador Pro', description: 'Venta multiservicio con resultados comerciales, comisiones y exportación.', monthlyFromUsd: 349, includedModules: ['catalog', 'booking', 'experiences', 'transport', 'traveler-tools', 'operator-suite', 'analytics'], limits: { listings: 1000, teamMembers: 40, operators: 25 } },
+  { id: 'enterprise', name: 'Enterprise', description: 'Capacidad ampliada y acompañamiento para operaciones de mayor volumen.', monthlyFromUsd: 0, includedModules: ['catalog', 'booking', 'experiences', 'transport', 'traveler-tools', 'operator-suite', 'analytics'], limits: { listings: 'unlimited', teamMembers: 'unlimited', operators: 'unlimited' } }
 ];
 
 export const defaultTenantProductConfig: TenantProductConfig = {
   tenantId: 'cuba-demo',
   planId: 'marketplace',
   enabledModules: [...commercialPlans[1].includedModules],
-  deploymentTargets: ['web', 'pwa', 'android', 'ios'],
+  deploymentTargets: ['web'],
   branding: {
     productName: 'Viajes Cuba',
     market: 'Hoteles, hostales y servicios turisticos en Cuba',
@@ -91,15 +91,17 @@ export function featureFlagsForModules(moduleIds: ProductModuleId[]): FeatureFla
 
   flags.booking.enabled = has('booking');
   flags.operatorDashboard.enabled = has('operator-suite');
+  flags.operatorDashboard.inventoryManagement = has('operator-suite');
+  flags.operatorDashboard.calendarView = has('operator-suite');
   flags.operatorDashboard.realTimeMetrics = has('analytics');
   flags.travelerExperience.enabled = has('experiences');
   flags.travelerExperience.itineraries = has('traveler-tools');
-  flags.travelerExperience.offlineGuide = has('traveler-tools');
-  flags.travelerExperience.chatWithHosts = has('traveler-tools');
-  flags.travelerExperience.verifiedReviews = has('traveler-tools');
+  flags.travelerExperience.offlineGuide = false;
+  flags.travelerExperience.chatWithHosts = false;
+  flags.travelerExperience.verifiedReviews = false;
   flags.multiLanguage.enabled = has('localization');
   flags.multiCurrency.enabled = has('localization');
-  flags.multiCurrency.dynamicPricing = has('analytics');
+  flags.multiCurrency.dynamicPricing = false;
   flags.loyalty.enabled = has('loyalty');
   flags.integrations.googleMaps = has('integrations');
   flags.integrations.whatsappBusiness = has('integrations');
@@ -111,9 +113,9 @@ export function featureFlagsForModules(moduleIds: ProductModuleId[]): FeatureFla
   flags.content.virtualTours = has('content-seo');
   flags.content.travelerTestimonials = has('content-seo');
   flags.analytics.enabled = has('analytics');
-  flags.analytics.demandPrediction = has('analytics');
-  flags.analytics.priceOptimization = has('analytics');
-  flags.analytics.lowInventoryAlerts = has('analytics');
+  flags.analytics.demandPrediction = false;
+  flags.analytics.priceOptimization = false;
+  flags.analytics.lowInventoryAlerts = false;
 
   return flags;
 }

@@ -1,13 +1,39 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { IonContent } from '@ionic/angular/standalone';
+import { TravelImageDirective } from "../../shared/travel-image.directive";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+} from "@angular/core";
+import { RouterLink } from "@angular/router";
+import { IonContent } from "@ionic/angular/standalone";
+import { CatalogService } from "../../core/services/catalog.service";
 
-@Component({ selector: 'viajes-destinations', standalone: true, imports: [RouterLink, IonContent], templateUrl: './destinations.component.html', styleUrl: './destinations.component.scss', changeDetection: ChangeDetectionStrategy.OnPush })
+@Component({
+  selector: "viajes-destinations",
+  standalone: true,
+  imports: [TravelImageDirective, RouterLink, IonContent],
+  templateUrl: "./destinations.component.html",
+  styleUrl: "./destinations.component.scss",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
 export class DestinationsComponent {
-  protected readonly destinations = [
-    { name: 'La Habana', description: 'Arquitectura, musica y vida de barrio.', image: 'https://images.unsplash.com/photo-1500759285222-a95626b934cb?auto=format&fit=crop&w=900&q=80' },
-    { name: 'Vinales', description: 'Naturaleza, tabaco y caminos entre mogotes.', image: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=80' },
-    { name: 'Trinidad', description: 'Calles de piedra, cultura y atardeceres.', image: 'https://images.unsplash.com/photo-1544986581-efac024faf62?auto=format&fit=crop&w=900&q=80' },
-    { name: 'Varadero', description: 'Mar, descanso y dias largos de playa.', image: 'https://images.unsplash.com/photo-1473116763249-2faaef81ccda?auto=format&fit=crop&w=900&q=80' }
-  ];
+  private readonly catalog = inject(CatalogService);
+  protected readonly destinations = computed(() => {
+    const grouped = new Map<
+      string,
+      { name: string; description: string; image: string }
+    >();
+    for (const listing of this.catalog.listings()) {
+      const name = listing.location || listing.province;
+      if (name && !grouped.has(name))
+        grouped.set(name, {
+          name,
+          description:
+            "Explora las propuestas de nuestra agencia en este destino.",
+          image: listing.imageUrl,
+        });
+    }
+    return [...grouped.values()];
+  });
 }
