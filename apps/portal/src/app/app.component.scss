@@ -317,3 +317,7 @@ ion-menu-button {
     font-size: var(--text-md);
   }
 }
+
+.app-header ion-toolbar{--background:var(--color-surface)}
+.brand {color:var(--color-accent);font-weight:720}
+@media(max-width:60rem){:host{--app-header-height:60px}.header-content{grid-template-rows:60px}}
