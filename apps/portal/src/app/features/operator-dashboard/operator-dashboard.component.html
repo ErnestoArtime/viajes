@@ -12,7 +12,8 @@
     </div>
     <nav>
       <a routerLink="/operator/inventario">Catálogo y cupos</a
-      ><a routerLink="/operator/reservas">Solicitudes y reservas</a
+      ><a routerLink="/operator/reservas" [queryParams]="{ ref: null }"
+        >Solicitudes y reservas</a
       ><a routerLink="/operator/producto">Marca, equipo y plan</a
       ><a routerLink="/cuenta">Mi cuenta</a>
     </nav>
@@ -28,6 +29,135 @@
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     }
+    @if (loading()) {
+      <p role="status">Cargando operación de la agencia…</p>
+    }
+    @if (inboxError()) {
+      <p class="error" role="alert">
+        No se pudo cargar la bandeja: {{ inboxError() }}
+      </p>
+    }
+    @if (inbox(); as work) {
+      <div class="inbox-grid">
+        <section class="panel inbox-panel" aria-labelledby="arrivals-heading">
+          <h2 id="arrivals-heading">Llegadas</h2>
+          <h3>
+            Hoy en La Habana <span class="counter">{{ work.today.count }}</span>
+          </h3>
+          <ng-container
+            *ngTemplateOutlet="
+              arrivals;
+              context: {
+                $implicit: work.today,
+                empty: 'No hay llegadas confirmadas para hoy.',
+              }
+            "
+          />
+          <h3>
+            Próximas llegadas
+            <span class="counter">{{ work.upcoming.count }}</span>
+          </h3>
+          <ng-container
+            *ngTemplateOutlet="
+              arrivals;
+              context: {
+                $implicit: work.upcoming,
+                empty: 'No hay próximas llegadas confirmadas.',
+              }
+            "
+          />
+        </section>
+        <section class="panel inbox-panel" aria-labelledby="quotes-heading">
+          <h2 id="quotes-heading">Seguimiento de cotizaciones</h2>
+          <p class="inbox-note">
+            Solo cotizaciones pendientes de respuesta. Hora de La Habana.
+          </p>
+          <h3>
+            Vencen en 48 h
+            <span class="counter">{{ work.expiring.count }}</span>
+          </h3>
+          <ng-container
+            *ngTemplateOutlet="
+              quotes;
+              context: {
+                $implicit: work.expiring,
+                empty: 'No vencen cotizaciones en las próximas 48 horas.',
+              }
+            "
+          />
+          <h3>
+            Vencidas <span class="counter">{{ work.expired.count }}</span>
+          </h3>
+          <ng-container
+            *ngTemplateOutlet="
+              quotes;
+              context: {
+                $implicit: work.expired,
+                empty: 'No hay cotizaciones vencidas pendientes.',
+              }
+            "
+          />
+        </section>
+      </div>
+    }
+    <ng-template #arrivals let-group let-empty="empty">
+      @for (arrival of group.rows; track arrival.reference) {
+        <div class="row inbox-row">
+          <div>
+            <strong>{{ arrival.contact_name }}</strong>
+            <p>
+              {{ arrival.reference }} · {{ arrival.check_in }} →
+              {{ arrival.check_out }}
+            </p>
+          </div>
+          <a
+            routerLink="/operator/reservas"
+            [queryParams]="{ ref: arrival.reference }"
+            [attr.aria-label]="'Abrir reserva ' + arrival.reference"
+            >Abrir reserva</a
+          >
+        </div>
+      } @empty {
+        <p class="inbox-note">{{ empty }}</p>
+      }
+      @if (group.count > group.rows.length) {
+        <p class="inbox-note">
+          Mostrando {{ group.rows.length }} de {{ group.count }}.
+          <a routerLink="/operator/reservas" [queryParams]="{ ref: null }"
+            >Ver todas las reservas</a
+          >
+        </p>
+      }
+    </ng-template>
+    <ng-template #quotes let-group let-empty="empty">
+      @for (quote of group.rows; track quote.request.reference) {
+        <div class="row inbox-row">
+          <div>
+            <strong>{{ quote.request.contact_name }}</strong>
+            <p>
+              {{ quote.request.reference }} ·
+              {{ quoteDeadline(quote.expires_at) }}
+            </p>
+          </div>
+          <a
+            routerLink="/operator/reservas"
+            [queryParams]="{ ref: quote.request.reference }"
+            [attr.aria-label]="'Abrir cotización ' + quote.request.reference"
+            >Abrir cotización</a
+          >
+        </div>
+      } @empty {
+        <p class="inbox-note">{{ empty }}</p>
+      }
+      @if (group.count > group.rows.length) {
+        <p class="inbox-note">
+          Mostrando {{ group.rows.length }} de {{ group.count }}.
+          <a routerLink="/operator/reservas" [queryParams]="{ ref: null }"
+            >Ver todas las solicitudes</a
+          >
+        </p>
+      }
+    </ng-template>
     @if (data(); as dashboard) {
       <section class="metrics" aria-label="Resumen operativo">
         <div class="metric">
@@ -44,22 +174,6 @@
         <div class="metric">
           Solicitudes recibidas<strong>{{ dashboard.requests }}</strong>
         </div>
-      </section>
-      <section class="panel">
-        <h2>Próximas llegadas</h2>
-        @for (arrival of dashboard.arrivals; track arrival.reference) {
-          <div class="row">
-            <div>
-              <strong
-                >{{ arrival.reference }} · {{ arrival.contact_name }}</strong
-              >
-              <p>{{ arrival.check_in }} → {{ arrival.check_out }}</p>
-            </div>
-            <a routerLink="/operator/reservas" [queryParams]="{ ref: arrival.reference }" [attr.aria-label]="'Abrir reserva ' + arrival.reference">Abrir reserva</a>
-          </div>
-        } @empty {
-          <p>No hay llegadas confirmadas pendientes.</p>
-        }
       </section>
       @if (dashboard.advanced) {
         <section class="panel">

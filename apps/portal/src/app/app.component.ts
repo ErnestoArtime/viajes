@@ -4,7 +4,15 @@ import {
   computed,
   inject,
 } from "@angular/core";
-import { RouterLink, RouterLinkActive } from "@angular/router";
+import { toSignal } from "@angular/core/rxjs-interop";
+import {
+  NavigationEnd,
+  PRIMARY_OUTLET,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+} from "@angular/router";
+import { filter, map } from "rxjs";
 import {
   IonApp,
   IonButton,
@@ -77,6 +85,19 @@ export class AppComponent {
   );
   protected readonly featureFlags = inject(FeatureFlagsService);
   protected readonly travelStore = inject(TravelStore);
+  private readonly router = inject(Router);
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+  protected readonly operatorArea = computed(
+    () =>
+      this.router.parseUrl(this.url()).root.children[PRIMARY_OUTLET]
+        ?.segments[0]?.path === "operator",
+  );
   private readonly menu = inject(MenuController);
   constructor() {
     addIcons({
