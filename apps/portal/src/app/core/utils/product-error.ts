@@ -20,6 +20,7 @@ const messages: Record<string, string> = {
   invalid_listing: "Revisa los datos de la ficha y utiliza una imagen HTTPS.",
   invalid_or_unavailable_items:
     "Una opción ya no está disponible para esas fechas o viajeros.",
+  stay_not_finished: "La estancia aún no ha terminado. Puedes completarla a partir del día de salida (hora de Cuba).",
   insufficient_availability:
     "No hay cupos suficientes para confirmar estas fechas.",
   block_overlaps_reservation: "Ya hay una reserva confirmada en ese intervalo.",

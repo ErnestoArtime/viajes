@@ -208,7 +208,7 @@
             }
             @if (request.status === "confirmed") {
               <button
-                [disabled]="busy()"
+                [disabled]="busy() || !canCompleteStay(request.checkOut)"
                 (click)="transition(request, 'completed')"
               >
                 Marcar completada</button
@@ -219,6 +219,9 @@
               >
                 Cancelar reserva
               </button>
+              @if (!canCompleteStay(request.checkOut)) {
+                <small>Podrás marcar la estancia como completada el día de salida (hora de Cuba).</small>
+              }
             }
             @if (
               ["accepted", "confirmed", "completed"].includes(request.status) &&
