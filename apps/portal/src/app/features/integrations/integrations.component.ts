@@ -1,7 +1,6 @@
-import { Component, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
-  IonButton,
   IonCard,
   IonCardContent,
   IonCardHeader,
@@ -47,8 +46,7 @@ interface MapLocation {
   standalone: true,
   imports: [
     CommonModule,
-    IonButton,
-    IonCard,
+      IonCard,
     IonCardContent,
     IonCardHeader,
     IonCardTitle,
@@ -61,7 +59,7 @@ interface MapLocation {
   ],
   template: `
     <ion-content><main class="agency-module">
-      <header><span>Configuración de agencia</span><h1>Integraciones de la agencia</h1></header>
+      <header><span>Configuración de agencia</span><h1>Integraciones de la agencia</h1><p>Vista de ejemplo. Estos datos no comprueban conexiones reales ni envían avisos.</p></header>
       @if (hasAnyIntegrationEnabled()) {
         <div class="integrations-grid">
           @if (featureFlags().integrations.googleMaps) {
@@ -71,9 +69,7 @@ interface MapLocation {
                   <ion-icon name="map-outline"></ion-icon>
                   Google Maps
                 </ion-card-title>
-                <ion-chip [color]="integrations().googleMaps.connected ? 'success' : 'warning'">
-                  {{ integrations().googleMaps.connected ? 'Conectado' : 'Desconectado' }}
-                </ion-chip>
+                <ion-chip>Ejemplo</ion-chip>
               </ion-card-header>
               <ion-card-content>
                 <p>Mapas interactivos, rutas y ubicaciones de propiedades.</p>
@@ -85,17 +81,14 @@ interface MapLocation {
                   </ion-item>
                   <ion-item>
                     <ion-icon name="checkmark-circle-outline" color="success" slot="start"></ion-icon>
-                    <ion-label>Navegacion GPS</ion-label>
+                    <ion-label>Navegación GPS</ion-label>
                   </ion-item>
                   <ion-item>
                     <ion-icon name="checkmark-circle-outline" color="success" slot="start"></ion-icon>
-                    <ion-label>Puntos de interes</ion-label>
+                    <ion-label>Puntos de interés</ion-label>
                   </ion-item>
                 </div>
 
-                @if (integrations().googleMaps.lastSync) {
-                  <p class="sync-info">Ultima sincronizacion: {{ integrations().googleMaps.lastSync | date:'medium' }}</p>
-                }
 
                 <div class="map-preview">
                   <div class="map-placeholder">
@@ -121,12 +114,10 @@ interface MapLocation {
                   <ion-icon name="logo-whatsapp"></ion-icon>
                   WhatsApp Business
                 </ion-card-title>
-                <ion-chip [color]="integrations().whatsapp.connected ? 'success' : 'warning'">
-                  {{ integrations().whatsapp.connected ? 'Conectado' : 'Desconectado' }}
-                </ion-chip>
+                <ion-chip>Ejemplo</ion-chip>
               </ion-card-header>
               <ion-card-content>
-                <p>Confirmaciones automaticas y soporte via WhatsApp.</p>
+                <p>Confirmaciones automáticas y soporte por WhatsApp.</p>
                 
                 <div class="integration-features">
                   <ion-item>
@@ -164,9 +155,7 @@ interface MapLocation {
                   <ion-icon name="analytics-outline"></ion-icon>
                   Google Analytics
                 </ion-card-title>
-                <ion-chip [color]="integrations().analytics.connected ? 'success' : 'warning'">
-                  {{ integrations().analytics.connected ? 'Conectado' : 'Desconectado' }}
-                </ion-chip>
+                <ion-chip>Ejemplo</ion-chip>
               </ion-card-header>
               <ion-card-content>
                 <p>Seguimiento de conversiones y comportamiento de usuarios.</p>
@@ -196,9 +185,7 @@ interface MapLocation {
                   <ion-icon name="notifications-outline"></ion-icon>
                   Push Notifications
                 </ion-card-title>
-                <ion-chip [color]="integrations().pushNotifications.connected ? 'success' : 'warning'">
-                  {{ integrations().pushNotifications.connected ? 'Activo' : 'Inactivo' }}
-                </ion-chip>
+                <ion-chip>Ejemplo</ion-chip>
               </ion-card-header>
               <ion-card-content>
                 <p>Notificaciones push para ofertas y recordatorios.</p>
@@ -211,14 +198,14 @@ interface MapLocation {
                         <h3>Oferta especial</h3>
                         <p>Descuento del 20% en tu proximo destino</p>
                       </ion-label>
-                      <ion-button fill="outline" slot="end">Editar</ion-button>
+                      <span slot="end">Ejemplo</span>
                     </ion-item>
                     <ion-item>
                       <ion-label>
                         <h3>Recordatorio de reserva</h3>
                         <p>Tu check-in es manana!</p>
                       </ion-label>
-                      <ion-button fill="outline" slot="end">Editar</ion-button>
+                      <span slot="end">Ejemplo</span>
                     </ion-item>
                   </ion-list>
                 </div>
@@ -365,29 +352,11 @@ interface MapLocation {
     }
   `]
 })
-export class IntegrationsComponent implements OnInit, OnDestroy {
+export class IntegrationsComponent {
   private readonly featureFlagsService = inject(FeatureFlagsService);
   
   protected readonly featureFlags = this.featureFlagsService.flags;
 
-  protected readonly integrations = signal({
-    googleMaps: {
-      connected: true,
-      lastSync: new Date(Date.now() - 3600000)
-    },
-    whatsapp: {
-      connected: false,
-      lastSync: null
-    },
-    analytics: {
-      connected: true,
-      lastSync: new Date()
-    },
-    pushNotifications: {
-      connected: true,
-      lastSync: null
-    }
-  });
 
   protected readonly analyticsData = signal({
     visitors: 1247,
@@ -401,7 +370,6 @@ export class IntegrationsComponent implements OnInit, OnDestroy {
     { lat: 21.8044, lng: -79.9847, title: 'Hostal Patio Colonial', description: 'Trinidad' }
   ]);
 
-  private syncInterval: ReturnType<typeof setInterval> | null = null;
 
   constructor() {
     addIcons({
@@ -413,23 +381,6 @@ export class IntegrationsComponent implements OnInit, OnDestroy {
       alertCircleOutline,
       settingsOutline
     });
-  }
-
-  ngOnInit(): void {
-    // Simulate real-time updates
-    this.syncInterval = setInterval(() => {
-      this.analyticsData.update(data => ({
-        ...data,
-        visitors: data.visitors + Math.floor(Math.random() * 5),
-        conversions: data.conversions + (Math.random() > 0.7 ? 1 : 0)
-      }));
-    }, 5000);
-  }
-
-  ngOnDestroy(): void {
-    if (this.syncInterval) {
-      clearInterval(this.syncInterval);
-    }
   }
 
   hasAnyIntegrationEnabled(): boolean {
