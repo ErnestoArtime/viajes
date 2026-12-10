@@ -6,7 +6,7 @@ import {
   inject,
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { RouterLink } from "@angular/router";
+import { Router, RouterLink } from "@angular/router";
 import { IonButton, IonContent, IonIcon } from "@ionic/angular/standalone";
 import { addIcons } from "ionicons";
 import {
@@ -54,6 +54,14 @@ export class HomeComponent {
       .filter((item) => ["hotel", "hostal", "villa"].includes(item.category))
       .slice(0, 8),
   );
+  private readonly router = inject(Router);
+  protected readonly destinationLinks = computed(() =>
+    [...new Set(this.catalog.listings().filter(item => ["hotel", "hostal", "villa"].includes(item.category)).map(item => item.location?.trim()).filter(Boolean))].slice(0, 4)
+  );
+  protected search(): void {
+    if (!Number.isInteger(this.guests) || this.guests < 1 || this.guests > 8) return;
+    void this.router.navigate(["/buscar"], {queryParams: {destination: this.destination.trim(), guests: this.guests}});
+  }
   protected destination = "";
   protected guests = 2;
 

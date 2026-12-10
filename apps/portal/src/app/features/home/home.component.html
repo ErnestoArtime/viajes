@@ -1,57 +1,37 @@
 <ion-content>
   <main>
-    <section class="shell hero-section">
-      <div class="hero-copy">
-        <span class="folio">{{ product.config().branding.market }} · Guía de estancias</span>
-        <h1>¿Dónde te gustaría quedarte?</h1>
-        <p>Elige un destino para consultar los alojamientos de la agencia.</p>
-        <div class="search-bar" aria-label="Buscar una estancia o experiencia">
-          <label
-            ><span>¿A dónde quieres ir?</span
-            ><input
-              [(ngModel)]="destination"
-              placeholder="La Habana, Viñales, Trinidad"
-          /></label>
-          <label
-            ><span>Viajeros</span
-            ><input [(ngModel)]="guests" min="1" max="8" type="number"
-          /></label>
-          <ion-button
-            [routerLink]="['/buscar']"
-            [queryParams]="{ destination, guests }"
-            ><ion-icon name="search-outline" slot="start"></ion-icon
-            >Buscar</ion-button
-          >
+    <section class="coast-cover" aria-labelledby="coast-title">
+      <div class="shell coast-spread">
+        <div class="coast-intro">
+          <span class="coast-badge">Cuba · Caribe</span>
+          <h1 id="coast-title">El Caribe,<br>a tu ritmo.</h1>
+          <p>Encuentra tu alojamiento y consulta disponibilidad para tus fechas.</p>
         </div>
-        <a class="hero-link" routerLink="/destinos"
-          >Explorar por destino
-          <ion-icon name="arrow-forward-outline"></ion-icon
-        ></a>
+        <figure class="coast-image">
+          <img src="/costa-caribe-640.webp"
+            srcset="/costa-caribe-640.webp 640w, /costa-caribe-1100.webp 1100w"
+            sizes="(max-width: 42rem) 100vw, 55vw" width="1100" height="649"
+            alt="" fetchpriority="high" />
+          <figcaption>Costa caribeña · imagen conceptual</figcaption>
+        </figure>
       </div>
-      <figure class="hero-photo">
-        <img
-          viajesImage
-          [src]="listings()[0]?.imageUrl || '/placeholder.svg'"
-          [alt]="listings()[0]?.name || 'El catálogo de tu agencia'"
-          width="680"
-          height="760"
-          fetchpriority="high"
-        />
-        @if (listings()[0]; as featured) {
-          <figcaption>
-            <span
-              >Una propuesta de
-              {{ product.config().branding.productName }}</span
-            ><a [routerLink]="['/oferta', featured.slug ?? featured.id]"
-              >{{ featured.name }}
-              <ion-icon name="arrow-forward-outline"></ion-icon
-            ></a>
-          </figcaption>
-        } @else {
-          <figcaption>Guía de estancias · Cuba</figcaption>
-        }
-      </figure>
     </section>
+    <div class="shell coast-planner">
+      <form class="coast-search" role="search" aria-label="Buscar alojamiento" (ngSubmit)="search()">
+        <label><span>Destino</span><input [(ngModel)]="destination" name="destination" placeholder="¿Adónde quieres ir?" /></label>
+        <label><span>Viajeros</span><input [(ngModel)]="guests" name="guests" type="number" min="1" max="8" required inputmode="numeric" /></label>
+        <button type="submit"><ion-icon aria-hidden="true" name="search-outline"></ion-icon>Buscar</button>
+      </form>
+      <div class="coast-discover">
+        <span>Para empezar</span><h2>Explora por destino</h2>
+        <nav aria-label="Destinos disponibles">
+          @for (place of destinationLinks(); track place) {
+            <a routerLink="/buscar" [queryParams]="{ destination: place }">{{ place }}</a>
+          }
+          <a routerLink="/destinos">Ver destinos <span aria-hidden="true">→</span></a>
+        </nav>
+      </div>
+    </div>
 
     <nav
       class="shell explore-grid section-block"
