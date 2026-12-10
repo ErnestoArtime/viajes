@@ -71,7 +71,7 @@ export class OperatorRequestsComponent {
   );
   ionViewWillEnter(): void {
     const reference = this.traveler ? "" : arrivalReference(this.route.snapshot.queryParamMap.get("ref"));
-    if (reference !== this.lastReference) {
+    if (reference !== this.lastReference || (reference && reference !== this.search)) {
       this.search = reference;
       this.status = "all";
       this.page.set(0);

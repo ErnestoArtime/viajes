@@ -127,79 +127,109 @@
   <div
     class="ion-page"
     id="main-content"
+    [class.operator-area]="operatorArea()"
     [class.has-notice]="product.error() || product.agency()?.isDemo"
   >
     <ion-header class="app-header">
       <ion-toolbar>
-        <div class="header-content">
-          <ion-buttons class="mobile-menu-toggle"
-            ><ion-menu-button aria-label="Abrir menú"></ion-menu-button
-          ></ion-buttons>
-          <a class="brand" routerLink="/"
-            ><span
-              class="brand-mark"
-              [style.border-color]="tenant().branding.primaryColor"
-              aria-hidden="true"
-              >{{ brandInitials() }}</span
-            ><span>{{ tenant().branding.productName }}</span></a
-          >
-          <nav class="desktop-nav" aria-label="Navegación principal">
-            <a routerLink="/destinos" routerLinkActive="is-active">Destinos</a>
-            <a routerLink="/buscar" routerLinkActive="is-active"
-              >Alojamientos</a
+        @if (operatorArea()) {
+          <div class="operator-masthead">
+            <a
+              class="operator-brand"
+              routerLink="/operator"
+              [queryParams]="{ ref: null }"
+              [attr.aria-label]="'Panel de ' + tenant().branding.productName"
             >
-            @if (featureFlags.travelerExperience().enabled) {
-              <a routerLink="/experiencias" routerLinkActive="is-active"
-                >Experiencias</a
-              >
-            }
-            @if (featureFlags.transport().enabled) {
-              <a routerLink="/transporte" routerLinkActive="is-active"
-                >Traslados</a
-              >
-            }
-          </nav>
-          <div class="header-actions">
-            <ion-button
-              class="icon-action"
-              routerLink="/viajes"
-              aria-label="Mis viajes"
-              ><ion-icon name="heart-outline"></ion-icon
-            ></ion-button>
-            <ion-button
-              class="icon-action"
-              routerLink="/viajes"
-              [attr.aria-label]="
-                'Carrito, ' +
-                travelStore.cartCount() +
-                (travelStore.cartCount() === 1 ? ' opción' : ' opciones')
-              "
-              ><ion-icon name="bag-outline"></ion-icon>
-              @if (travelStore.cartCount() > 0) {
-                <span class="cart-count" aria-hidden="true">{{
-                  travelStore.cartCount()
-                }}</span>
-              }
-            </ion-button>
-            <ion-button
-              class="provider-button"
-              color="secondary"
-              fill="solid"
-              [routerLink]="
-                auth.profile()?.tenantId ? '/operator' : '/agencias'
-              "
-              >{{
-                auth.profile()?.tenantId ? "Mi agencia" : "Para agencias"
-              }}</ion-button
-            >
-            <ion-button
-              class="account-button"
-              fill="clear"
-              routerLink="/cuenta"
-              >{{ auth.isAuthenticated() ? "Mi cuenta" : "Entrar" }}</ion-button
+              <span class="brand-mark" aria-hidden="true">{{
+                brandInitials()
+              }}</span>
+              <span class="operator-name">
+                <small>Panel de agencia</small>
+                <strong>{{ tenant().branding.productName }}</strong>
+              </span>
+            </a>
+            <a
+              class="storefront-link"
+              routerLink="/"
+              [queryParams]="{ ref: null }"
+              >Ver sitio público</a
             >
           </div>
-        </div>
+        } @else {
+          <div class="header-content">
+            <ion-buttons class="mobile-menu-toggle"
+              ><ion-menu-button aria-label="Abrir menú"></ion-menu-button
+            ></ion-buttons>
+            <a class="brand" routerLink="/"
+              ><span
+                class="brand-mark"
+                [style.border-color]="tenant().branding.primaryColor"
+                aria-hidden="true"
+                >{{ brandInitials() }}</span
+              ><span>{{ tenant().branding.productName }}</span></a
+            >
+            <nav class="desktop-nav" aria-label="Navegación principal">
+              <a routerLink="/destinos" routerLinkActive="is-active"
+                >Destinos</a
+              >
+              <a routerLink="/buscar" routerLinkActive="is-active"
+                >Alojamientos</a
+              >
+              @if (featureFlags.travelerExperience().enabled) {
+                <a routerLink="/experiencias" routerLinkActive="is-active"
+                  >Experiencias</a
+                >
+              }
+              @if (featureFlags.transport().enabled) {
+                <a routerLink="/transporte" routerLinkActive="is-active"
+                  >Traslados</a
+                >
+              }
+            </nav>
+            <div class="header-actions">
+              <ion-button
+                class="icon-action"
+                routerLink="/viajes"
+                aria-label="Mis viajes"
+                ><ion-icon name="heart-outline"></ion-icon
+              ></ion-button>
+              <ion-button
+                class="icon-action"
+                routerLink="/viajes"
+                [attr.aria-label]="
+                  'Carrito, ' +
+                  travelStore.cartCount() +
+                  (travelStore.cartCount() === 1 ? ' opción' : ' opciones')
+                "
+                ><ion-icon name="bag-outline"></ion-icon>
+                @if (travelStore.cartCount() > 0) {
+                  <span class="cart-count" aria-hidden="true">{{
+                    travelStore.cartCount()
+                  }}</span>
+                }
+              </ion-button>
+              <ion-button
+                class="provider-button"
+                color="secondary"
+                fill="solid"
+                [routerLink]="
+                  auth.profile()?.tenantId ? '/operator' : '/agencias'
+                "
+                >{{
+                  auth.profile()?.tenantId ? "Mi agencia" : "Para agencias"
+                }}</ion-button
+              >
+              <ion-button
+                class="account-button"
+                fill="clear"
+                routerLink="/cuenta"
+                >{{
+                  auth.isAuthenticated() ? "Mi cuenta" : "Entrar"
+                }}</ion-button
+              >
+            </div>
+          </div>
+        }
       </ion-toolbar>
     </ion-header>
     @if (product.error()) {

@@ -321,3 +321,56 @@ ion-menu-button {
 .app-header ion-toolbar{--background:var(--color-surface)}
 .brand {color:var(--color-accent);font-weight:720}
 @media(max-width:60rem){:host{--app-header-height:60px}.header-content{grid-template-rows:60px}}
+
+.operator-area {
+  --app-header-height: 64px;
+}
+
+.operator-masthead {
+  align-items: center;
+  display: flex;
+  gap: var(--space-sm);
+  justify-content: space-between;
+  margin-inline: auto;
+  max-width: var(--page-width);
+  min-height: var(--app-header-height);
+  padding-inline: var(--page-gutter);
+}
+
+.operator-brand {
+  color: var(--color-ink);
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+  min-height: 44px;
+}
+
+.operator-name {
+  display: grid;
+  min-width: 0;
+  line-height: 1.15;
+
+  small {
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+  }
+
+  strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-base);
+  }
+}
+
+.storefront-link {
+  color: var(--color-ink);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: var(--text-sm);
+}
