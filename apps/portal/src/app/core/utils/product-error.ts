@@ -10,6 +10,8 @@ const messages: Record<string, string> = {
   team_plan_limit: "Has alcanzado el número de usuarios incluido en el plan.",
   listing_plan_limit: "Has alcanzado el número de fichas incluido en el plan.",
   media_plan_limit: "Has alcanzado el número de imágenes incluido en el plan.",
+  media_check_failed:
+    "No se pudo comprobar si esta imagen está en uso. No se eliminó.",
   image_in_use:
     "Esta imagen está siendo utilizada por una ficha. Cámbiala en el catálogo antes de eliminarla.",
   module_not_in_plan: "Esta funcionalidad requiere un plan superior.",
@@ -20,7 +22,8 @@ const messages: Record<string, string> = {
   invalid_listing: "Revisa los datos de la ficha y utiliza una imagen HTTPS.",
   invalid_or_unavailable_items:
     "Una opción ya no está disponible para esas fechas o viajeros.",
-  stay_not_finished: "La estancia aún no ha terminado. Puedes completarla a partir del día de salida (hora de Cuba).",
+  stay_not_finished:
+    "La estancia aún no ha terminado. Puedes completarla a partir del día de salida (hora de Cuba).",
   insufficient_availability:
     "No hay cupos suficientes para confirmar estas fechas.",
   block_overlaps_reservation: "Ya hay una reserva confirmada en ese intervalo.",
