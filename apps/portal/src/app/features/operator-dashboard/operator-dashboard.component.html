@@ -55,7 +55,7 @@
               >
               <p>{{ arrival.check_in }} → {{ arrival.check_out }}</p>
             </div>
-            <a routerLink="/operator/reservas">Ver reservas</a>
+            <a routerLink="/operator/reservas" [queryParams]="{ ref: arrival.reference }" [attr.aria-label]="'Abrir reserva ' + arrival.reference">Abrir reserva</a>
           </div>
         } @empty {
           <p>No hay llegadas confirmadas pendientes.</p>

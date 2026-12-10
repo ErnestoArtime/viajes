@@ -134,7 +134,7 @@
               }
               <p>
                 Cobros registrados: {{ paid(request) }} {{ quote.currency }} ·
-                Saldo: {{ +quote.amount - paid(request) }} {{ quote.currency }}
+                Saldo: {{ outstanding(request) }} {{ quote.currency }}
               </p>
               @if (request.status === "quoted" && expired(request)) {
                 <p class="notice">
@@ -226,7 +226,7 @@
             @if (
               ["accepted", "confirmed", "completed"].includes(request.status) &&
               request.quote &&
-              paid(request) < +request.quote.amount
+              outstanding(request) > 0
             ) {
               <button
                 class="secondary"
@@ -367,7 +367,7 @@
                   name="paidAmount"
                   [(ngModel)]="paymentAmount"
                   min="0.01"
-                  [max]="+(request.quote?.amount || 0) - paid(request)"
+                  [max]="outstanding(request)"
                   step="0.01"
                   required /></label
               ><label

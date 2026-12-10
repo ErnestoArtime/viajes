@@ -16,6 +16,7 @@ import {
   QuoteRequestStatus,
   requestStatusLabels,
 } from "../../core/services/operator-requests.repository";
+import { arrivalReference, bookingLedger } from "../../core/utils/booking-ledger";
 import { canCompleteStay } from "../../core/utils/stay-completion";
 import { productError } from "../../core/utils/product-error";
 import { csvCell, downloadFile, escapeHtml } from "../../core/utils/download";
@@ -31,9 +32,10 @@ import { csvCell, downloadFile, escapeHtml } from "../../core/utils/download";
 export class OperatorRequestsComponent {
   private readonly repository = inject(OperatorRequestsRepository);
   protected readonly product = inject(TenantProductService);
-  protected readonly traveler = Boolean(
-    inject(ActivatedRoute).snapshot.data["traveler"],
-  );
+  private readonly route = inject(ActivatedRoute);
+  protected readonly traveler = Boolean(this.route.snapshot.data["traveler"]);
+  private loadRevision = 0;
+  private lastReference: string | null = null;
   protected readonly requests = signal<OperatorQuoteRequest[]>([]);
   protected readonly loading = signal(false);
   protected readonly busy = signal(false);
@@ -67,11 +69,18 @@ export class OperatorRequestsComponent {
   protected readonly advanced = computed(() =>
     this.product.config().enabledModules.includes("analytics"),
   );
-  constructor() {
+  ionViewWillEnter(): void {
+    const reference = this.traveler ? "" : arrivalReference(this.route.snapshot.queryParamMap.get("ref"));
+    if (reference !== this.lastReference) {
+      this.search = reference;
+      this.status = "all";
+      this.page.set(0);
+      this.lastReference = reference;
+    }
     void this.load();
   }
   protected async load(reset = false): Promise<void> {
-    if (this.loading()) return;
+    const revision = ++this.loadRevision;
     if (reset) this.page.set(0);
     this.loading.set(true);
     this.error.set(null);
@@ -83,12 +92,13 @@ export class OperatorRequestsComponent {
         this.status,
         this.search,
       );
+      if (revision !== this.loadRevision) return;
       this.requests.set(result.items);
       this.total.set(result.count);
     } catch (error) {
-      this.error.set(productError(error));
+      if (revision === this.loadRevision) this.error.set(productError(error));
     } finally {
-      this.loading.set(false);
+      if (revision === this.loadRevision) this.loading.set(false);
     }
   }
   protected async changePage(delta: number): Promise<void> {
@@ -144,17 +154,14 @@ export class OperatorRequestsComponent {
     return !request.quote || new Date(request.quote.expires_at) <= new Date();
   }
   protected paid(request: OperatorQuoteRequest): number {
-    return request.payments.reduce(
-      (sum, payment) => sum + Number(payment.amount),
-      0,
-    );
+    return bookingLedger(request.quote?.amount ?? 0, request.payments).paid;
+  }
+  protected outstanding(request: OperatorQuoteRequest): number {
+    return bookingLedger(request.quote?.amount ?? 0, request.payments).outstanding;
   }
   protected openPayment(request: OperatorQuoteRequest): void {
     this.paymentId.set(request.id);
-    this.paymentAmount = Math.max(
-      0,
-      Number(request.quote?.amount || 0) - this.paid(request),
-    );
+    this.paymentAmount = this.outstanding(request);
     this.paymentReference = "";
     this.paymentMethod = "transfer";
   }
