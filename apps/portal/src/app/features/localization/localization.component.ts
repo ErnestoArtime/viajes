@@ -7,13 +7,10 @@ import {
   IonCardHeader,
   IonCardTitle,
   IonContent,
-  IonHeader,
   IonIcon,
   IonItem,
   IonLabel,
   IonList,
-  IonTitle,
-  IonToolbar
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
@@ -35,25 +32,14 @@ import { LocalizationService } from './localization.service';
     IonCardHeader,
     IonCardTitle,
     IonContent,
-    IonHeader,
     IonIcon,
     IonItem,
     IonLabel,
     IonList,
-    IonTitle,
-    IonToolbar
   ],
   template: `
-    <ion-header>
-      <ion-toolbar>
-        <ion-title>
-          <ion-icon name="globe-outline"></ion-icon>
-          Configuracion Regional
-        </ion-title>
-      </ion-toolbar>
-    </ion-header>
-
-    <ion-content class="ion-padding">
+    <ion-content><main class="agency-module">
+      <header><span>Configuración de agencia</span><h1>Idiomas y monedas</h1></header>
       @if (featureFlags().multiLanguage.enabled || featureFlags().multiCurrency.enabled) {
         <div class="localization-grid">
           @if (featureFlags().multiLanguage.enabled) {
@@ -138,12 +124,12 @@ import { LocalizationService } from './localization.service';
           <p>Las funcionalidades de multi-idioma y multi-moneda no estan habilitadas.</p>
         </div>
       }
-    </ion-content>
+    </main></ion-content>
   `,
   styles: [`
     .localization-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
       gap: 1rem;
     }
     

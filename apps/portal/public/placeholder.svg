@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><rect width="800" height="500" fill="#edf5f3"/><path d="M0 400 250 170 430 330 560 220 800 440V500H0Z" fill="#c5ded8"/><circle cx="610" cy="120" r="44" fill="#efdba6"/><text x="400" y="455" text-anchor="middle" fill="#2d6863" font-family="sans-serif" font-size="24">Imagen por añadir</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Ilustración de una fachada; fotografía no disponible">
+<rect width="800" height="500" fill="#e9d7b7"/>
+<path d="M0 0h175v500H0zm492 0h308v500H492z" fill="#d6b99a"/>
+<g fill="none" stroke="#805d42" stroke-width="3"><path d="M0 58h800M0 69h800M0 400h800M0 412h800M165 69v331m12-331v331m313-331v331m12-331v331"/><path d="M25 354V193a52 52 0 0 1 104 0v161zm184 0V190a121 121 0 0 1 242 0v164zm337 0V193a98 98 0 0 1 196 0v161z"/></g>
+<g fill="#315749"><path d="M35 344V195a42 42 0 0 1 84 0v149zm185 0V191a110 110 0 0 1 220 0v153zm337 0V195a87 87 0 0 1 174 0v149z"/></g>
+<g fill="none" stroke="#dfc8a2" stroke-width="3"><path d="M35 195h84m-42-43v192m143-153h220m-110-110v263m-77-230 77 77 78-77m149 81h174m-87-87v236m-61-210 61 61 61-61"/>
+<path d="M220 218h220m-220 17h220m-220 17h220m-220 17h220m-220 17h220m-220 17h220m-220 17h220M557 219h174m-174 19h174m-174 19h174m-174 19h174m-174 19h174m-174 19h174"/></g>
+<path d="M0 433h800v67H0z" fill="#eee2cd"/><text x="400" y="473" fill="#554735" text-anchor="middle" font-family="sans-serif" font-size="19" letter-spacing="2">SIN FOTOGRAFÍA</text></svg>

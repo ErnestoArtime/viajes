@@ -46,3 +46,15 @@ const readableDay = new Intl.DateTimeFormat("es-CU", { timeZone: "UTC", month: "
 export function formatStayDate(value: string): string {
   return validIsoDate(value) ? readableDay.format(new Date(value + "T00:00:00Z")) : "Por definir";
 }
+
+/** Human-readable civil dates; never reinterpret a stay in the device time zone. */
+export function stayRangeLabel(start: string, end: string): string {
+  if (!validIsoDate(start)) return validIsoDate(end) ? "Salida: " + formatStayDate(end) : "";
+  if (!validIsoDate(end)) return "Entrada: " + formatStayDate(start);
+  if (start.slice(0, 7) === end.slice(0, 7)) {
+    const month = new Intl.DateTimeFormat("es-CU", {month: "short", timeZone: "UTC"})
+      .format(new Date(end + "T00:00:00Z")).replace(/\.$/, "");
+    return Number(start.slice(8)) + "–" + Number(end.slice(8)) + " " + month + " " + end.slice(0, 4);
+  }
+  return formatStayDate(start) + " → " + formatStayDate(end);
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accommodationDate, combineStays, readStay, validStayDates } from "./stay-criteria";
+import { accommodationDate, combineStays, readStay, stayRangeLabel, validStayDates } from "./stay-criteria";
 import { normalizeTravelState } from "./travel-state";
 
 const stay = {checkIn: "2027-01-19", checkOut: "2027-01-22", guests: 3, rooms: 2};
@@ -22,5 +22,14 @@ describe("datos de alojamiento", () => {
     expect(validStayDates(stay,"2027-01-20")).toBe(false);
     expect(validStayDates({...stay,checkOut:"2028-01-21"},"2027-01-19")).toBe(false);
     expect(accommodationDate(new Date("2027-01-19T03:00:00Z"))).toBe("2027-01-18");
+  });
+});
+
+describe("fecha legible sin convertir el día de La Habana", () => {
+  it("resume una estancia y conserva el año en cambios de mes/año", () => {
+    expect(stayRangeLabel("2027-01-19", "2027-01-22")).toBe("19–22 ene 2027");
+    expect(stayRangeLabel("2027-12-31", "2028-01-02")).toMatch(/2027.*2028/);
+    expect(stayRangeLabel("2027-01-19", "")).toMatch(/^Entrada:.*19/);
+    expect(stayRangeLabel("", "")).toBe("");
   });
 });
