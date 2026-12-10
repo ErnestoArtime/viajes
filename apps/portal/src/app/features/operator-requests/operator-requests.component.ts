@@ -16,6 +16,7 @@ import {
   QuoteRequestStatus,
   requestStatusLabels,
 } from "../../core/services/operator-requests.repository";
+import { canCompleteStay } from "../../core/utils/stay-completion";
 import { productError } from "../../core/utils/product-error";
 import { csvCell, downloadFile, escapeHtml } from "../../core/utils/download";
 
@@ -39,6 +40,7 @@ export class OperatorRequestsComponent {
   protected readonly error = signal<string | null>(null);
   protected readonly message = signal<string | null>(null);
   protected readonly statusLabels = requestStatusLabels;
+  protected readonly canCompleteStay = canCompleteStay;
   protected readonly statuses = Object.keys(
     requestStatusLabels,
   ) as QuoteRequestStatus[];
@@ -136,7 +138,7 @@ export class OperatorRequestsComponent {
       });
       this.quoteRequestId.set(null);
       await this.load();
-    }, "Cotización enviada al viajero.");
+    }, "Cotización disponible en Mis solicitudes del viajero.");
   }
   protected expired(request: OperatorQuoteRequest): boolean {
     return !request.quote || new Date(request.quote.expires_at) <= new Date();
