@@ -522,3 +522,10 @@ small {
     border: 0;
   }
 }
+
+.kicker {display:block;font:600 .76rem/1.5 var(--font-body);color:var(--color-accent);letter-spacing:.09em;text-transform:uppercase;margin-bottom:.6rem}
+.workspace > .toolbar, .workspace.narrow > h1 {padding-block-end:.8rem;border-bottom:2px solid var(--color-ink)}
+.panel {box-shadow:none;border-radius:0;border:0;border-block-start:1px solid var(--color-rule-2);padding-inline:0;background:transparent}
+.panel > h2 {font-family:var(--font-display);font-weight:550;margin-block-end:.8rem}
+.workspace.narrow {max-width:38rem}
+@media(max-width:40rem) {.workspace,.workspace.narrow{padding-top:1.25rem}.toolbar{align-items:flex-start}nav a{white-space:normal}.panel{padding-block:1rem}.actions > *{max-width:100%}}

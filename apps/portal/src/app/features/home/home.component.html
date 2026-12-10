@@ -2,8 +2,9 @@
   <main>
     <section class="shell hero-section">
       <div class="hero-copy">
-        <h1>Tu próximo viaje empieza aquí.</h1>
-        <p>{{ product.config().branding.market }}</p>
+        <span class="folio">{{ product.config().branding.market }} · Guía de estancias</span>
+        <h1>¿Dónde te gustaría quedarte?</h1>
+        <p>Elige un destino para consultar los alojamientos de la agencia.</p>
         <div class="search-bar" aria-label="Buscar una estancia o experiencia">
           <label
             ><span>¿A dónde quieres ir?</span
@@ -23,7 +24,7 @@
           >
         </div>
         <a class="hero-link" routerLink="/destinos"
-          >Todavía no lo sé. Ver destinos
+          >Explorar por destino
           <ion-icon name="arrow-forward-outline"></ion-icon
         ></a>
       </div>
@@ -47,7 +48,7 @@
             ></a>
           </figcaption>
         } @else {
-          <figcaption>Tu próxima historia empieza con un lugar.</figcaption>
+          <figcaption>Guía de estancias · Cuba</figcaption>
         }
       </figure>
     </section>

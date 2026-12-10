@@ -8,13 +8,10 @@ import {
   IonCardTitle,
   IonChip,
   IonContent,
-  IonHeader,
   IonIcon,
   IonItem,
   IonLabel,
   IonList,
-  IonTitle,
-  IonToolbar
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
@@ -57,25 +54,14 @@ interface MapLocation {
     IonCardTitle,
     IonChip,
     IonContent,
-    IonHeader,
     IonIcon,
     IonItem,
     IonLabel,
     IonList,
-    IonTitle,
-    IonToolbar
   ],
   template: `
-    <ion-header>
-      <ion-toolbar>
-        <ion-title>
-          <ion-icon name="settings-outline"></ion-icon>
-          Integraciones Externas
-        </ion-title>
-      </ion-toolbar>
-    </ion-header>
-
-    <ion-content class="ion-padding">
+    <ion-content><main class="agency-module">
+      <header><span>Configuración de agencia</span><h1>Integraciones de la agencia</h1></header>
       @if (hasAnyIntegrationEnabled()) {
         <div class="integrations-grid">
           @if (featureFlags().integrations.googleMaps) {
@@ -247,12 +233,12 @@ interface MapLocation {
           <p>Ninguna integracion externa esta habilitada para este tenant.</p>
         </div>
       }
-    </ion-content>
+    </main></ion-content>
   `,
   styles: [`
     .integrations-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
       gap: 1rem;
     }
     

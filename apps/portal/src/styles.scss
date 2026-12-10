@@ -317,3 +317,22 @@ button[aria-busy="true"]::after {
     transform: none;
   }
 }
+
+/* Keep the agency and the guest catalogue on the same editorial grid. */
+:root {--radius-input:.375rem;--radius-button:.375rem;--radius-card:.625rem}
+:where(main,section,article,header,nav,form,fieldset) {min-inline-size:0}
+:where(h1,h2,h3,.panel,.row,.workspace) {overflow-wrap:break-word}
+:where(input,select,textarea) {max-inline-size:100%}
+@media (max-width:40rem) {ion-button::part(native) {white-space:normal;text-align:center} input,select,textarea {font-size:max(16px,1rem)}}
+@media(prefers-reduced-motion:reduce) {html {scroll-behavior:auto}}
+
+.agency-module {
+  width: min(100%, var(--page-width)); margin-inline:auto;
+  padding:clamp(1.25rem,4vw,3rem) var(--page-gutter) var(--space-2xl);
+}
+.agency-module > header {border-block-end:2px solid var(--color-ink);margin-block-end:1.5rem}
+.agency-module > header > span {font:600 .76rem/1.5 var(--font-body);color:var(--color-accent);letter-spacing:.09em;text-transform:uppercase}
+.agency-module h1 {font:550 var(--text-display-s)/1.12 var(--font-display);margin:.4rem 0 1rem}
+.agency-module ion-card {min-inline-size:0;margin:0;background:var(--color-surface);color:var(--color-ink);border:1px solid var(--color-rule);border-radius:var(--radius-input);box-shadow:none}
+.agency-module ion-card-title {color:var(--color-ink);font-family:var(--font-display)}
+.agency-module ion-segment {overflow-x:auto;justify-content:flex-start}

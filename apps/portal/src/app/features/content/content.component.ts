@@ -8,13 +8,10 @@ import {
   IonCardTitle,
   IonChip,
   IonContent,
-  IonHeader,
   IonIcon,
   IonLabel,
   IonSegment,
   IonSegmentButton,
-  IonTitle,
-  IonToolbar
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
@@ -70,25 +67,14 @@ interface Testimonial {
     IonCardTitle,
     IonChip,
     IonContent,
-    IonHeader,
     IonIcon,
     IonLabel,
     IonSegment,
     IonSegmentButton,
-    IonTitle,
-    IonToolbar
   ],
   template: `
-    <ion-header>
-      <ion-toolbar>
-        <ion-title>
-          <ion-icon name="document-text-outline"></ion-icon>
-          Contenido y Marketing
-        </ion-title>
-      </ion-toolbar>
-    </ion-header>
-
-    <ion-content class="ion-padding">
+    <ion-content><main class="agency-module">
+      <header><span>Configuración de agencia</span><h1>Contenido y difusión</h1></header>
       @if (featureFlags().content.enabled) {
         <ion-segment [value]="activeTab()" (ionChange)="updateTab($event.detail.value)">
           @if (featureFlags().content.blog) {
@@ -244,12 +230,12 @@ interface Testimonial {
           <p>Esta funcionalidad no esta habilitada para este tenant.</p>
         </div>
       }
-    </ion-content>
+    </main></ion-content>
   `,
   styles: [`
     .blog-grid, .tours-grid, .testimonials-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
       gap: 1rem;
       margin-top: 1rem;
     }

@@ -51,6 +51,7 @@ const categoryLabels: Record<SearchCategory, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SearchComponent {
+  protected readonly showStayFields = signal(false);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   protected readonly travelStore = inject(TravelStore);
@@ -59,10 +60,10 @@ export class SearchComponent {
     ListingCategory | undefined;
   protected readonly heading =
     this.catalogType === "experience"
-      ? "Experiencias para vivir el destino."
+      ? "Experiencias en Cuba"
       : this.catalogType === "transport"
-        ? "Traslados para cada etapa."
-        : "Encuentra un lugar que se sienta tuyo.";
+        ? "Traslados en Cuba"
+        : "Alojamientos en Cuba";
   protected readonly availabilityIds = signal<Set<string> | null>(null);
   protected readonly checkingAvailability = signal(false);
   protected readonly availabilityError = signal<string | null>(null);
