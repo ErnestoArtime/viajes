@@ -45,7 +45,7 @@ export interface TravelListing {
   nightlyPrice: number;
   priceUnit?: PriceUnit;
   slug?: string;
-  currency: 'USD' | 'CUP';
+  currency: 'USD' | 'CUP' | 'EUR';
   capacity: number;
   tags: string[];
   amenities: string[];

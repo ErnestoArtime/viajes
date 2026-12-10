@@ -1,49 +1,171 @@
 <ion-content>
   <main>
-    <section class="hero-section">
-      <div class="shell hero-copy">
-        <span class="eyebrow light">Cuba, sin itinerarios prestados</span>
-        <h1>Descubre Cuba a tu manera.</h1>
-        <p>Alojamientos con encanto, experiencias locales y traslados para que tu viaje se sienta realmente tuyo.</p>
+    <section class="shell hero-section">
+      <div class="hero-copy">
+        <h1>Tu próximo viaje empieza aquí.</h1>
+        <p>{{ product.config().branding.market }}</p>
         <div class="search-bar" aria-label="Buscar una estancia o experiencia">
-          <label><span>Destino</span><input [(ngModel)]="destination" placeholder="La Habana, Vinales, Trinidad"></label>
-          <label><span>Viajeros</span><input [(ngModel)]="guests" min="1" max="8" type="number"></label>
-          <ion-button color="secondary" [routerLink]="['/buscar']" [queryParams]="{ destination, guests }"><ion-icon name="search-outline" slot="start"></ion-icon>Buscar</ion-button>
+          <label
+            ><span>¿A dónde quieres ir?</span
+            ><input
+              [(ngModel)]="destination"
+              placeholder="La Habana, Viñales, Trinidad"
+          /></label>
+          <label
+            ><span>Viajeros</span
+            ><input [(ngModel)]="guests" min="1" max="8" type="number"
+          /></label>
+          <ion-button
+            [routerLink]="['/buscar']"
+            [queryParams]="{ destination, guests }"
+            ><ion-icon name="search-outline" slot="start"></ion-icon
+            >Buscar</ion-button
+          >
         </div>
+        <a class="hero-link" routerLink="/destinos"
+          >Todavía no lo sé. Ver destinos
+          <ion-icon name="arrow-forward-outline"></ion-icon
+        ></a>
       </div>
+      <figure class="hero-photo">
+        <img
+          viajesImage
+          [src]="listings()[0]?.imageUrl || '/placeholder.svg'"
+          [alt]="listings()[0]?.name || 'El catálogo de tu agencia'"
+          width="680"
+          height="760"
+          fetchpriority="high"
+        />
+        @if (listings()[0]; as featured) {
+          <figcaption>
+            <span
+              >Una propuesta de
+              {{ product.config().branding.productName }}</span
+            ><a [routerLink]="['/oferta', featured.slug ?? featured.id]"
+              >{{ featured.name }}
+              <ion-icon name="arrow-forward-outline"></ion-icon
+            ></a>
+          </figcaption>
+        } @else {
+          <figcaption>Tu próxima historia empieza con un lugar.</figcaption>
+        }
+      </figure>
     </section>
 
-    <section class="shell explore-grid section-block">
-      <div class="section-heading"><div><span class="eyebrow">Explora a tu manera</span><h2>Todo lo que necesitas para vivir Cuba.</h2></div></div>
-      <a routerLink="/buscar" class="explore-card stays"><span>Alojamientos</span><strong>Espacios que invitan a quedarte.</strong><ion-icon name="chevron-forward-outline"></ion-icon></a>
-      <a routerLink="/experiencias" class="explore-card experiences"><span>Experiencias</span><strong>Historias que no caben en una foto.</strong><ion-icon name="compass-outline"></ion-icon></a>
-      <a routerLink="/transporte" class="explore-card rides"><span>Traslados</span><strong>Muévete de un destino a otro.</strong><ion-icon name="location-outline"></ion-icon></a>
-    </section>
+    <nav
+      class="shell explore-grid section-block"
+      aria-label="Explorar el catálogo"
+      [class.two-options]="exploreOptionCount() === 2"
+      [class.single-option]="exploreOptionCount() === 1"
+    >
+      <a routerLink="/buscar" class="explore-card"
+        ><div>
+          <span>Alojamientos</span><strong>Encuentra dónde quedarte.</strong>
+        </div>
+        <ion-icon name="arrow-forward-outline"></ion-icon
+      ></a>
+      @if (featureFlags.travelerExperience().enabled) {
+        <a routerLink="/experiencias" class="explore-card"
+          ><div>
+            <span>Experiencias</span
+            ><strong>Conoce el lugar desde dentro.</strong>
+          </div>
+          <ion-icon name="arrow-forward-outline"></ion-icon
+        ></a>
+      }
+      @if (featureFlags.transport().enabled) {
+        <a routerLink="/transporte" class="explore-card"
+          ><div>
+            <span>Traslados</span
+            ><strong>Organiza el siguiente trayecto.</strong>
+          </div>
+          <ion-icon name="arrow-forward-outline"></ion-icon
+        ></a>
+      }
+    </nav>
 
     <section class="shell section-block">
-      <div class="section-heading"><div><span class="eyebrow">Escapadas para reservar</span><h2>Quédate donde empieza la historia.</h2></div><ion-button fill="clear" routerLink="/buscar">Ver todo <ion-icon name="chevron-forward-outline" slot="end"></ion-icon></ion-button></div>
+      <div class="section-heading">
+        <h2>Un lugar para quedarte.</h2>
+        <ion-button fill="clear" routerLink="/buscar"
+          >Ver alojamientos
+          <ion-icon name="arrow-forward-outline" slot="end"></ion-icon
+        ></ion-button>
+      </div>
       <div class="listing-grid">
-        @for (listing of listings; track listing.id) {
+        @for (listing of listings(); track listing.id) {
           <article class="listing-card">
-            <a [routerLink]="['/oferta', listing.slug ?? listing.id]"><img [src]="listing.imageUrl" [alt]="listing.name" loading="lazy"></a>
+            <a
+              [routerLink]="['/oferta', listing.slug ?? listing.id]"
+              class="listing-image"
+              ><img
+                viajesImage
+                [src]="listing.imageUrl"
+                [alt]="listing.name"
+                width="520"
+                height="400"
+                loading="lazy"
+            /></a>
             <div class="listing-body">
-              <div class="listing-meta"><span>{{ listing.category }}</span><span><ion-icon name="star"></ion-icon>{{ listing.rating }} · {{ listing.reviewCount }}</span></div>
-              <a [routerLink]="['/oferta', listing.slug ?? listing.id]"><h3>{{ listing.name }}</h3></a>
-              <p>{{ listing.location }}, {{ listing.province }}</p>
-              <div class="price"><strong>Desde {{ listing.nightlyPrice }} {{ listing.currency }}</strong><span>por noche</span></div>
+              <div class="listing-meta">
+                <span>{{ listing.location }}, {{ listing.province }}</span>
+                @if (listing.reviewCount) {
+                  <span
+                    ><ion-icon name="star"></ion-icon>{{ listing.rating }} ·
+                    {{ listing.reviewCount }}</span
+                  >
+                }
+              </div>
+              <a [routerLink]="['/oferta', listing.slug ?? listing.id]"
+                ><h3>{{ listing.name }}</h3></a
+              >
+              <div class="price">
+                <strong
+                  >Desde {{ listing.nightlyPrice }}
+                  {{ listing.currency }}</strong
+                ><span>por noche</span>
+              </div>
             </div>
           </article>
+        } @empty {
+          <div class="catalog-empty">
+            <h3>El próximo viaje está por llegar.</h3>
+            <p>
+              {{
+                catalog.error() ||
+                  "Esta agencia está preparando su catálogo. Vuelve pronto para descubrir sus propuestas."
+              }}
+            </p>
+            @if (product.config().branding.contactEmail) {
+              <a [href]="'mailto:' + product.config().branding.contactEmail"
+                >Consultar con la agencia</a
+              >
+            }
+          </div>
         }
       </div>
     </section>
 
-    <section class="shell section-block">
-      <div class="section-heading"><div><span class="eyebrow">Viajes completos</span><h2>Combina, guarda y disfruta.</h2></div></div>
-      <div class="package-grid">
-        @for (item of packages; track item.id) { <article class="package-card"><span>{{ item.duration }}</span><h3>{{ item.title }}</h3><p>{{ item.description }}</p><strong>Desde {{ item.priceFrom }} {{ item.currency }}</strong></article> }
+    <section class="shell destination-banner">
+      <div>
+        <h2>Empieza por el destino.</h2>
+        <p>
+          Explora los lugares disponibles y encuentra tu próximo punto de
+          partida.
+        </p>
       </div>
+      <ion-button routerLink="/destinos" fill="outline"
+        >Ver destinos
+        <ion-icon name="arrow-forward-outline" slot="end"></ion-icon
+      ></ion-button>
     </section>
-
-    <section class="shell destination-banner"><div><span class="eyebrow">Planea con calma</span><h2>Destinos que se viven sin prisa.</h2><p>La Habana, Vinales, Trinidad, Varadero y mucho más.</p></div><ion-button routerLink="/destinos" color="secondary">Ver destinos</ion-button></section>
+    <footer class="shell site-footer">
+      <span>{{ product.config().branding.productName }}</span>
+      <nav aria-label="Información">
+        <a routerLink="/privacidad">Privacidad</a
+        ><a routerLink="/solicitudes">Mis reservas</a
+        ><a routerLink="/agencias">Para agencias</a>
+      </nav>
+    </footer>
   </main>
 </ion-content>

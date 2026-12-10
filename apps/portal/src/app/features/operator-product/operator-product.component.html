@@ -1,73 +1,223 @@
-<main class="product-console">
-  <section class="console-hero">
-    <div>
-      <span class="eyebrow"><ion-icon name="cube-outline"></ion-icon> Producto white-label</span>
-      <h1>Configura lo que vendes y despliegas.</h1>
-      <p>Prepara una instancia para cada turoperador con su marca, paquete comercial y capacidades activadas sin cambiar el codigo de la aplicacion.</p>
-    </div>
-    <div class="tenant-chip">
-      <span class="tenant-dot" [style.background]="config().branding.primaryColor"></span>
-      <div><small>Tenant activo</small><strong>{{ config().branding.productName }}</strong></div>
-    </div>
-  </section>
-
-  <section class="summary-strip" aria-label="Resumen de producto">
-    <div><ion-icon name="layers-outline"></ion-icon><span>Plan</span><strong>{{ activePlan().name }}</strong></div>
-    <div><ion-icon name="settings-outline"></ion-icon><span>Modulos activos</span><strong>{{ enabledModuleCount() }}</strong></div>
-    <div><ion-icon name="rocket-outline"></ion-icon><span>Despliegues</span><strong>{{ config().deploymentTargets.length }}</strong></div>
-    <div class="price-summary"><span>Estimado mensual</span><strong>{{ estimatedMonthlyUsd() === 0 ? 'A medida' : 'Desde $' + estimatedMonthlyUsd() + ' USD' }}</strong></div>
-  </section>
-
-  <section class="section-head">
-    <div><span class="eyebrow">01. Paquete base</span><h2>Define la propuesta comercial</h2></div>
-    <p>El plan establece limites y los modulos incluidos. Los complementos se gestionan debajo como valor agregado.</p>
-  </section>
-  <div class="plan-grid">
-    @for (plan of plans; track plan.id) {
-      <button class="plan-card" [class.selected]="activePlan().id === plan.id" type="button" (click)="selectPlan(plan.id)">
-        <span class="plan-selection"><ion-icon name="checkmark-circle-outline"></ion-icon></span>
-        <h3>{{ plan.name }}</h3>
-        <p>{{ plan.description }}</p>
-        <strong>{{ plan.monthlyFromUsd === 0 ? 'Precio a medida' : 'Desde $' + plan.monthlyFromUsd + ' USD / mes' }}</strong>
-        <ul><li>{{ plan.limits.listings === 'unlimited' ? 'Catalogo sin limite' : plan.limits.listings + ' fichas de catalogo' }}</li><li>{{ plan.limits.teamMembers === 'unlimited' ? 'Equipo sin limite' : plan.limits.teamMembers + ' usuarios de equipo' }}</li></ul>
-      </button>
-    }
-  </div>
-
-  <section class="section-head modules-heading">
-    <div><span class="eyebrow">02. Modulos</span><h2>Convierte cada capacidad en un producto</h2></div>
-    <p>Los modulos incluidos no se pueden desactivar. Los complementos se reflejan en el perfil funcional de este tenant.</p>
-  </section>
-  <div class="module-grid">
-    @for (module of modules; track module.id) {
-      <article class="module-card" [class.enabled]="isEnabled(module.id)" [class.included]="isIncluded(module.id)">
-        <div class="module-top"><span class="module-category">{{ module.category }}</span><label class="switch"><input type="checkbox" [checked]="isEnabled(module.id)" [disabled]="isIncluded(module.id)" (change)="toggleModule(module.id)"><span></span></label></div>
-        <h3>{{ module.name }}</h3><p>{{ module.description }}</p>
-        <footer><span>{{ module.deploymentImpact }}</span><strong>{{ isIncluded(module.id) ? 'Incluido' : '+ $' + module.monthlyAddOnUsd + ' USD/mes' }}</strong></footer>
-      </article>
-    }
-  </div>
-
-  <section class="configuration-grid">
-    <div class="config-panel">
-      <div class="section-head compact"><div><span class="eyebrow">03. Marca</span><h2>Identidad por cliente</h2></div></div>
-      <div class="form-grid">
-        <label>Nombre comercial<input [ngModel]="config().branding.productName" (ngModelChange)="updateProductName($event)" /></label>
-        <label>Correo de soporte<input type="email" [ngModel]="config().branding.contactEmail" (ngModelChange)="updateContact($event)" /></label>
-        <label class="wide">Mercado o propuesta<input [ngModel]="config().branding.market" (ngModelChange)="updateMarket($event)" /></label>
-        <label>Color principal<span class="color-input"><input type="color" [ngModel]="config().branding.primaryColor" (ngModelChange)="updatePrimaryColor($event)" /><code>{{ config().branding.primaryColor }}</code></span></label>
-        <label>Color de acento<span class="color-input"><input type="color" [ngModel]="config().branding.accentColor" (ngModelChange)="updateAccentColor($event)" /><code>{{ config().branding.accentColor }}</code></span></label>
+<ion-content
+  ><main class="workspace">
+    @if (!auth.profile()?.tenantId) {
+      <div class="workspace narrow">
+        <span class="kicker">Para agencias de viajes</span>
+        <h1>Tu agencia, lista para recibir solicitudes.</h1>
+        <p>
+          Crea tu marca, publica alojamientos y servicios y gestiona
+          cotizaciones con tu equipo. Dispones de 14 días de prueba con hasta 30
+          fichas.
+        </p>
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+        <form class="panel" #createForm="ngForm" (ngSubmit)="create()">
+          <div class="form-grid">
+            <label class="wide"
+              >Nombre comercial<input
+                name="name"
+                [(ngModel)]="name"
+                required
+                minlength="2"
+                maxlength="100"
+            /></label>
+            <label class="wide"
+              >Enlace de agencia<input
+                name="slug"
+                [(ngModel)]="slug"
+                required
+                pattern="[a-z][a-z0-9-]{2,49}"
+                placeholder="mi-agencia"
+              /><small
+                >Entre 3 y 50 caracteres: letras minúsculas, números y
+                guiones.</small
+              ></label
+            >
+            <label class="wide"
+              >Correo de contacto público<input
+                name="email"
+                type="email"
+                email
+                [(ngModel)]="email"
+                required
+            /></label>
+            <button class="wide" [disabled]="busy() || createForm.invalid">
+              {{ busy() ? "Creando…" : "Crear mi agencia" }}
+            </button>
+          </div>
+        </form>
       </div>
-    </div>
-    <aside class="deployment-panel">
-      <span class="eyebrow">04. Despliegue</span><h2>Canales habilitados</h2><p>El mismo perfil funcional acompana cada destino de compilacion.</p>
-      <div class="target-list">
-        <button type="button" [class.active]="targetEnabled('web')" (click)="toggleTarget('web')"><ion-icon name="globe-outline"></ion-icon><span>Web publica</span><ion-icon name="checkmark-circle-outline"></ion-icon></button>
-        <button type="button" [class.active]="targetEnabled('pwa')" (click)="toggleTarget('pwa')"><ion-icon name="storefront-outline"></ion-icon><span>PWA viajero</span><ion-icon name="checkmark-circle-outline"></ion-icon></button>
-        <button type="button" [class.active]="targetEnabled('android')" (click)="toggleTarget('android')"><ion-icon name="phone-portrait-outline"></ion-icon><span>Android</span><ion-icon name="checkmark-circle-outline"></ion-icon></button>
-        <button type="button" [class.active]="targetEnabled('ios')" (click)="toggleTarget('ios')"><ion-icon name="phone-portrait-outline"></ion-icon><span>iOS</span><ion-icon name="checkmark-circle-outline"></ion-icon></button>
-      </div>
-      <button class="reset-button" type="button" (click)="reset()">Restaurar configuracion de demostracion</button>
-    </aside>
-  </section>
-</main>
+    } @else {
+      <span class="kicker">Configuración de agencia</span>
+      <h1>{{ product.config().branding.productName }}</h1>
+      <nav>
+        <a routerLink="/operator">Resumen</a
+        ><a routerLink="/operator/inventario">Catálogo y cupos</a
+        ><a routerLink="/operator/reservas">Reservas</a
+        ><a routerLink="/cuenta">Mi cuenta</a>
+      </nav>
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      @if (message()) {
+        <p class="success" role="status">{{ message() }}</p>
+      }
+      <p class="notice">
+        Plan {{ product.activePlan().name }} ·
+        {{
+          product.agency()?.subscriptionStatus === "trial"
+            ? "Prueba hasta " + product.agency()?.trialEndsAt?.slice(0, 10)
+            : product.agency()?.subscriptionStatus === "active"
+              ? "Activo"
+              : "Pendiente de activación"
+        }}
+        · {{ product.agency()?.listingLimit }} fichas ·
+        {{ product.agency()?.teamLimit }} usuarios.
+      </p>
+      <p>
+        Tu escaparate público:
+        <a [href]="portalLink" target="_blank" rel="noopener">{{
+          portalLink
+        }}</a>
+      </p>
+      @if (isOwner) {
+        <form class="panel" #brandForm="ngForm" (ngSubmit)="save()">
+          <h2>Marca y contacto</h2>
+          <div class="form-grid">
+            <label
+              >Nombre comercial<input
+                name="brandName"
+                [(ngModel)]="name"
+                minlength="2"
+                maxlength="100"
+                required
+            /></label>
+            <label
+              >Correo público<input
+                type="email"
+                email
+                name="brandEmail"
+                [(ngModel)]="email"
+                required
+            /></label>
+            <label class="wide"
+              >Propuesta de la agencia<input
+                name="market"
+                [(ngModel)]="market"
+                maxlength="500"
+            /></label>
+            <label
+              >Teléfono / WhatsApp<input
+                name="phone"
+                [(ngModel)]="phone"
+                maxlength="40"
+                placeholder="+53…"
+            /></label>
+            <div class="two-columns">
+              <label
+                >Principal<input
+                  type="color"
+                  name="primary"
+                  [(ngModel)]="primary" /></label
+              ><label
+                >Acento<input type="color" name="accent" [(ngModel)]="accent"
+              /></label>
+            </div>
+            <button [disabled]="busy() || brandForm.invalid">
+              Guardar cambios
+            </button>
+          </div>
+        </form>
+        <section class="panel">
+          <h2>Equipo</h2>
+          <p>
+            El propietario gestiona la marca y el equipo. Los agentes gestionan
+            catálogo, cotizaciones y reservas.
+          </p>
+          @for (person of team(); track person.id) {
+            <div class="row">
+              <div>
+                <strong>{{ person.name || person.email }}</strong>
+                <p>
+                  {{ person.email }} ·
+                  {{ person.role === "admin" ? "Propietario" : "Agente" }}
+                </p>
+              </div>
+              @if (person.role !== "admin") {
+                <button
+                  class="secondary"
+                  [disabled]="busy()"
+                  (click)="member(true, person.email)"
+                >
+                  Retirar acceso
+                </button>
+              }
+            </div>
+          }
+          <form class="row" #memberForm="ngForm" (ngSubmit)="member()">
+            <div>
+              <label
+                >Correo de una cuenta registrada<input
+                  type="email"
+                  email
+                  name="memberEmail"
+                  [(ngModel)]="memberEmail"
+                  required
+              /></label>
+            </div>
+            <button [disabled]="busy() || memberForm.invalid">
+              Añadir agente
+            </button>
+          </form>
+        </section>
+        <section>
+          <h2>Planes de la plataforma</h2>
+          <p>
+            Precios de referencia en USD al mes. La activación se acuerda con la
+            plataforma; este formulario no cobra una suscripción.
+          </p>
+          <div class="plan-grid">
+            @for (plan of plans; track plan.id) {
+              <article class="panel">
+                <h3>{{ plan.name }}</h3>
+                <p>{{ plan.description }}</p>
+                <strong>{{
+                  plan.monthlyFromUsd
+                    ? plan.monthlyFromUsd + " USD/mes"
+                    : "A medida"
+                }}</strong>
+                <p>
+                  {{
+                    plan.limits.listings === "unlimited"
+                      ? "Catálogo ampliado"
+                      : plan.limits.listings + " fichas"
+                  }}
+                  ·
+                  {{
+                    plan.limits.teamMembers === "unlimited"
+                      ? "Equipo ampliado"
+                      : plan.limits.teamMembers + " usuarios"
+                  }}
+                </p>
+                <button
+                  class="secondary"
+                  [disabled]="busy()"
+                  [attr.aria-label]="'Solicitar plan ' + plan.name"
+                  (click)="requestPlan(plan.id)"
+                >
+                  Solicitar plan
+                </button>
+              </article>
+            }
+          </div>
+        </section>
+      } @else {
+        <p>
+          El propietario de la agencia gestiona la marca, el plan y los accesos
+          del equipo.
+        </p>
+      }
+    }
+  </main></ion-content
+>

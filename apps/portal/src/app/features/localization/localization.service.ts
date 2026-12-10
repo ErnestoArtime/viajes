@@ -1,4 +1,5 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { FeatureFlagsService } from '@viajes/tenant-config';
 
 export interface Translation {
@@ -17,6 +18,8 @@ export interface CurrencyConfig {
 })
 export class LocalizationService {
   private readonly featureFlagsService = inject(FeatureFlagsService);
+  private readonly document = inject(DOCUMENT);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   
   private readonly _currentLanguage = signal<string>('es');
   private readonly _currentCurrency = signal<string>('USD');
@@ -70,7 +73,7 @@ export class LocalizationService {
       'contactHost': 'Contactar anfitrion',
       'viewDetails': 'Ver detalles',
       'addToCart': 'Agregar al carrito',
-      ' removeFromCart': 'Eliminar del carrito',
+      'removeFromCart': 'Eliminar del carrito',
       'proceedToCheckout': 'Proceder al pago',
       'paymentMethod': 'Metodo de pago',
       'bookingConfirmed': 'Reserva confirmada',
@@ -124,7 +127,7 @@ export class LocalizationService {
       'contactHost': 'Contact Host',
       'viewDetails': 'View Details',
       'addToCart': 'Add to Cart',
-      ' removeFromCart': 'Remove from Cart',
+      'removeFromCart': 'Remove from Cart',
       'proceedToCheckout': 'Proceed to Checkout',
       'paymentMethod': 'Payment Method',
       'bookingConfirmed': 'Booking Confirmed',
@@ -178,7 +181,7 @@ export class LocalizationService {
       'contactHost': 'Contacter l\'hote',
       'viewDetails': 'Voir les details',
       'addToCart': 'Ajouter au panier',
-      ' removeFromCart': 'Retirer du panier',
+      'removeFromCart': 'Retirer du panier',
       'proceedToCheckout': 'Passer a la caisse',
       'paymentMethod': 'Mode de paiement',
       'bookingConfirmed': 'Reservation confirmee',
@@ -216,14 +219,15 @@ export class LocalizationService {
   setLanguage(lang: string): void {
     if (this.featureFlagsService.multiLanguage().languages.includes(lang)) {
       this._currentLanguage.set(lang);
-      localStorage.setItem('viajes-language', lang);
+      this.document.documentElement.lang = lang;
+      this.persist('viajes-language', lang);
     }
   }
 
   setCurrency(currency: string): void {
     if (this.featureFlagsService.multiCurrency().currencies.includes(currency)) {
       this._currentCurrency.set(currency);
-      localStorage.setItem('viajes-currency', currency);
+      this.persist('viajes-currency', currency);
     }
   }
 
@@ -244,19 +248,37 @@ export class LocalizationService {
   }
 
   initializeFromStorage(): void {
-    const savedLang = localStorage.getItem('viajes-language');
-    const savedCurrency = localStorage.getItem('viajes-currency');
+    let savedLang: string | null = null;
+    let savedCurrency: string | null = null;
+    if (this.isBrowser) {
+      try {
+        savedLang = localStorage.getItem('viajes-language');
+        savedCurrency = localStorage.getItem('viajes-currency');
+      } catch {
+        // Storage can be unavailable in private or restricted browser contexts.
+      }
+    }
     
     if (savedLang && this.availableLanguages().includes(savedLang)) {
       this._currentLanguage.set(savedLang);
     } else {
       this._currentLanguage.set(this.featureFlagsService.multiLanguage().defaultLanguage);
     }
+    this.document.documentElement.lang = this._currentLanguage();
     
     if (savedCurrency && this.availableCurrencies().includes(savedCurrency)) {
       this._currentCurrency.set(savedCurrency);
     } else {
       this._currentCurrency.set(this.featureFlagsService.multiCurrency().defaultCurrency);
+    }
+  }
+
+  private persist(key: string, value: string): void {
+    if (!this.isBrowser) return;
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // The in-memory preference still applies when storage is unavailable.
     }
   }
 }

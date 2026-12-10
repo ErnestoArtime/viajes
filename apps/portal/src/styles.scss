@@ -1,15 +1,18 @@
-@use './theme/variables';
+@use "./theme/variables";
+@use "../../../tokens";
 
-@import '@ionic/angular/css/core.css';
-@import '@ionic/angular/css/normalize.css';
-@import '@ionic/angular/css/structure.css';
-@import '@ionic/angular/css/typography.css';
-@import '@ionic/angular/css/display.css';
-@import '@ionic/angular/css/padding.css';
-@import '@ionic/angular/css/float-elements.css';
-@import '@ionic/angular/css/text-alignment.css';
-@import '@ionic/angular/css/text-transformation.css';
-@import '@ionic/angular/css/flex-utils.css';
+@import "@ionic/angular/css/core.css";
+@import "@ionic/angular/css/normalize.css";
+@import "@ionic/angular/css/structure.css";
+@import "@ionic/angular/css/typography.css";
+@import "@ionic/angular/css/display.css";
+@import "@ionic/angular/css/padding.css";
+@import "@ionic/angular/css/float-elements.css";
+@import "@ionic/angular/css/text-alignment.css";
+@import "@ionic/angular/css/text-transformation.css";
+@import "@ionic/angular/css/flex-utils.css";
+@import "@fontsource-variable/fraunces/standard.css";
+@import "@fontsource-variable/ibm-plex-sans/standard.css";
 
 @include variables.theme();
 
@@ -18,6 +21,7 @@
 }
 
 html {
+  overflow-x: clip;
   scroll-behavior: smooth;
 }
 
@@ -25,12 +29,24 @@ body {
   margin: 0;
   color: var(--viajes-ink);
   background: var(--viajes-page);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  transition: background var(--viajes-transition-slow), color var(--viajes-transition-slow);
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  overflow-x: clip;
+  transition:
+    background var(--viajes-transition-slow),
+    color var(--viajes-transition-slow);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
@@ -46,6 +62,11 @@ img {
 a {
   color: inherit;
   text-decoration: none;
+}
+
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid var(--viajes-sun);
+  outline-offset: 3px;
 }
 
 ::-webkit-scrollbar {
@@ -71,9 +92,228 @@ a {
 }
 
 ion-button {
-  --transition: background var(--viajes-transition-fast), opacity var(--viajes-transition-fast), transform var(--viajes-transition-fast);
+  --transition:
+    background var(--viajes-transition-fast),
+    opacity var(--viajes-transition-fast),
+    transform var(--viajes-transition-fast);
 }
 
 ion-button:active {
   transform: scale(0.97);
+}
+
+/* Hallmark · genre: editorial · design-system: design.md · designed-as-app */
+@font-face {
+  font-family: "Fraunces Fallback";
+  src: local("Georgia");
+  size-adjust: 105%;
+  ascent-override: 96%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Plex Fallback";
+  src: local("Arial");
+  size-adjust: 100%;
+  ascent-override: 102%;
+  descent-override: 27%;
+  line-gap-override: 0%;
+}
+:root,
+[data-theme="dark"] {
+  --viajes-page: var(--color-paper);
+  --viajes-sand: var(--color-paper-2);
+  --viajes-surface: var(--color-surface);
+  --viajes-ink: var(--color-ink);
+  --viajes-muted: var(--color-muted);
+  --viajes-line: var(--color-rule);
+  --viajes-ocean: var(--color-accent);
+  --viajes-teal: var(--color-accent);
+  --viajes-coral: var(--color-accent);
+  --viajes-sun: var(--color-focus);
+  --viajes-forest: var(--color-accent);
+  --viajes-blue: var(--color-accent);
+  --viajes-shadow: var(--shadow-card);
+  --viajes-glass-bg: var(--color-surface);
+  --viajes-glass-border: var(--color-rule);
+  --viajes-glass-shadow: none;
+  --viajes-gradient-primary: none;
+  --viajes-gradient-accent: none;
+  --viajes-radius-sm: var(--radius-input);
+  --viajes-radius-md: var(--radius-button);
+  --viajes-radius-lg: var(--radius-card);
+  --viajes-radius-xl: var(--radius-card);
+  --viajes-transition-fast: var(--dur-micro) var(--ease-out);
+  --viajes-transition-base: var(--dur-short) var(--ease-out);
+  --viajes-transition-slow: var(--dur-long) var(--ease-out);
+  --ion-font-family: var(--font-body);
+  --ion-background-color: var(--color-paper);
+  --ion-text-color: var(--color-ink);
+  --ion-color-primary: var(--color-accent);
+  --ion-color-primary-contrast: var(--color-accent-ink);
+  --ion-color-primary-shade: var(--color-accent-hover);
+  --ion-color-primary-tint: var(--color-accent-hover);
+  --ion-color-secondary: var(--color-accent);
+  --ion-color-secondary-contrast: var(--color-accent-ink);
+  --ion-color-secondary-shade: var(--color-accent-hover);
+  --ion-color-secondary-tint: var(--color-accent-hover);
+  --ion-color-danger: var(--color-error);
+  --ion-color-success: var(--color-success);
+  --ion-color-warning: var(--color-warning);
+  --ion-color-primary-rgb: 34, 72, 58;
+  --ion-color-secondary-rgb: 34, 72, 58;
+  --ion-color-primary-contrast-rgb: 249, 248, 242;
+  --ion-color-secondary-contrast-rgb: 249, 248, 242;
+}
+body {
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  transition: none;
+}
+ion-content {
+  --background: var(--color-paper);
+  --color: var(--color-ink);
+}
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+p {
+  line-height: 1.6;
+}
+input,
+select,
+textarea,
+button {
+  font-family: var(--font-body);
+}
+input,
+textarea,
+select {
+  accent-color: var(--color-accent);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+input.ng-touched.ng-invalid,
+textarea.ng-touched.ng-invalid,
+[aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+:where(a, button, input, textarea, select, summary):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+ion-button {
+  --background: var(--color-accent);
+  --color: var(--color-accent-ink);
+  --background-hover: var(--color-accent-hover);
+  --background-hover-opacity: 1;
+  --background-activated: var(--color-accent-hover);
+  --background-focused: var(--color-accent-hover);
+  --border-radius: var(--radius-button);
+  --box-shadow: none;
+  --padding-start: var(--space-md);
+  --padding-end: var(--space-md);
+  --transition: none;
+  --ripple-color: var(--color-clear);
+  min-height: var(--control-height);
+  height: auto;
+  margin: 0;
+  font: 600 var(--text-sm)/1.2 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+ion-button::part(native) {
+  min-height: var(--control-height);
+  padding-block: var(--space-xs);
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+ion-button.button-outline {
+  --background: var(--color-surface);
+  --color: var(--color-accent);
+  --border-color: var(--color-rule-2);
+  --border-width: 1px;
+  --background-hover: var(--color-accent-soft);
+  --background-focused: var(--color-accent-soft);
+  --background-activated: var(--color-accent-soft);
+}
+ion-button.button-clear {
+  --background: var(--color-clear);
+  --color: var(--color-accent);
+  --background-hover: var(--color-accent-soft);
+  --background-focused: var(--color-accent-soft);
+  --background-activated: var(--color-accent-soft);
+  --padding-start: var(--space-xs);
+  --padding-end: var(--space-xs);
+}
+ion-button:focus-visible::part(native) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+ion-button.ion-focused::part(native),
+ion-button::part(native):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+ion-button:active {
+  transform: translateY(1px);
+}
+ion-button.button-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+ion-button ion-icon {
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+ion-button[aria-pressed="true"] {
+  --background: var(--color-accent-soft);
+  --color: var(--color-accent);
+}
+ion-button[aria-busy="true"]::part(native),
+button[aria-busy="true"] {
+  cursor: progress;
+}
+ion-button[aria-busy="true"]::after,
+button[aria-busy="true"]::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-inline-end-color: var(--color-clear);
+  border-radius: var(--radius-pill);
+  display: inline-block;
+  margin-inline-start: var(--space-xs);
+  animation: control-spin 1s linear infinite;
+}
+@keyframes control-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+::selection {
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+  ion-button:active {
+    transform: none;
+  }
 }

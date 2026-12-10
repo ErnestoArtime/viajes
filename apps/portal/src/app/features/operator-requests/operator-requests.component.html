@@ -1,0 +1,463 @@
+<ion-content
+  ><main class="workspace">
+    <div class="toolbar">
+      <div>
+        <span class="kicker">{{
+          traveler ? "Tu viaje" : "Gestión comercial"
+        }}</span>
+        <h1>
+          {{
+            traveler
+              ? "Solicitudes y reservas."
+              : "De la consulta a la reserva."
+          }}
+        </h1>
+      </div>
+      <button
+        class="secondary"
+        [disabled]="loading() || busy()"
+        (click)="load()"
+      >
+        Actualizar
+      </button>
+    </div>
+    <nav>
+      @if (traveler) {
+        <a routerLink="/viajes">Mis guardados</a
+        ><a routerLink="/buscar">Explorar</a
+        ><a routerLink="/cuenta">Mi cuenta</a>
+      } @else {
+        <a routerLink="/operator">Resumen</a
+        ><a routerLink="/operator/inventario">Catálogo y cupos</a
+        ><a routerLink="/operator/producto">Agencia y equipo</a>
+      }
+    </nav>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    @if (message()) {
+      <p class="success" role="status">{{ message() }}</p>
+    }
+    <form class="panel form-grid" (ngSubmit)="load(true)">
+      <label
+        >Estado<select name="status" [(ngModel)]="status">
+          <option value="all">Todos</option>
+          @for (state of statuses; track state) {
+            <option [value]="state">{{ statusLabels[state] }}</option>
+          }
+        </select></label
+      ><label
+        >Buscar referencia<input
+          name="search"
+          [(ngModel)]="search"
+          placeholder="VJ-…"
+          maxlength="30"
+      /></label>
+      <div class="actions wide">
+        <button [disabled]="loading() || busy()">Aplicar filtros</button>
+        @if (!traveler && advanced()) {
+          <button
+            type="button"
+            class="secondary"
+            [disabled]="!requests().length"
+            (click)="exportPage()"
+          >
+            Exportar esta página
+          </button>
+        }
+      </div>
+    </form>
+    <p aria-live="polite">
+      {{ loading() ? "Cargando solicitudes…" : total() + " solicitudes" }} ·
+      Página {{ page() + 1 }}
+    </p>
+    @for (request of requests(); track request.id) {
+      <article class="panel">
+        <div class="toolbar">
+          <div>
+            <h2>{{ request.reference }}</h2>
+            <span class="badge">{{ statusLabels[request.status] }}</span>
+          </div>
+          <span>{{ request.createdAt | date: "dd/MM/yyyy HH:mm" }}</span>
+        </div>
+        @if (traveler) {
+          <p>
+            Agencia: {{ request.agencyName }} ·
+            <a [href]="'mailto:' + request.agencyEmail">{{
+              request.agencyEmail
+            }}</a>
+          </p>
+        }
+        <div class="two-columns">
+          <div class="details">
+            <p>
+              <strong>{{ request.contactName }}</strong>
+            </p>
+            <p>
+              {{ request.contactEmail }}
+              @if (request.contactPhone) {
+                · {{ request.contactPhone }}
+              }
+            </p>
+            <p>
+              {{ request.checkIn }} → {{ request.checkOut }} ·
+              {{ request.adults + request.children }} viajeros
+            </p>
+            @for (item of request.items; track item.listing_id) {
+              <p>
+                {{ item.quantity }} ×
+                {{ item.listing_name || "Servicio solicitado" }}
+              </p>
+            }
+            @if (request.notes) {
+              <p>{{ request.notes }}</p>
+            }
+          </div>
+          @if (request.quote; as quote) {
+            <div>
+              <h3>Cotización</h3>
+              <div class="amounts">
+                <div>
+                  Total<strong>{{ quote.amount }} {{ quote.currency }}</strong>
+                </div>
+                <div>
+                  Depósito solicitado<strong
+                    >{{ quote.deposit_amount }} {{ quote.currency }}</strong
+                  >
+                </div>
+              </div>
+              <p>
+                Válida hasta {{ quote.expires_at | date: "dd/MM/yyyy HH:mm" }}
+              </p>
+              @if (quote.conditions) {
+                <p style="white-space: pre-wrap">{{ quote.conditions }}</p>
+              }
+              <p>
+                Cobros registrados: {{ paid(request) }} {{ quote.currency }} ·
+                Saldo: {{ +quote.amount - paid(request) }} {{ quote.currency }}
+              </p>
+              @if (request.status === "quoted" && expired(request)) {
+                <p class="notice">
+                  Cotización vencida. Contacta con la agencia.
+                </p>
+              }
+            </div>
+          }
+        </div>
+        <div class="actions" style="margin-top: 20px">
+          @if (traveler) {
+            @if (request.status === "quoted") {
+              <button
+                [disabled]="busy() || expired(request)"
+                (click)="transition(request, 'accepted')"
+              >
+                Aceptar cotización
+              </button>
+            }
+            @if (["submitted", "quoted", "accepted"].includes(request.status)) {
+              <button
+                class="secondary"
+                [disabled]="busy()"
+                (click)="cancelId.set(request.id)"
+              >
+                Cancelar solicitud
+              </button>
+            }
+          } @else {
+            @if (request.status === "quoted") {
+              <button
+                class="secondary"
+                [disabled]="busy()"
+                (click)="reopen(request)"
+              >
+                Reabrir cotización
+              </button>
+            }
+            @if (request.status === "submitted") {
+              <button
+                [disabled]="busy()"
+                (click)="transition(request, 'reviewing')"
+              >
+                Empezar revisión
+              </button>
+            }
+            @if (request.status === "reviewing") {
+              <button [disabled]="busy()" (click)="prepareQuote(request)">
+                Preparar cotización</button
+              ><button
+                class="secondary"
+                [disabled]="busy()"
+                (click)="
+                  transition(
+                    request,
+                    'rejected',
+                    'Sin disponibilidad o fuera de catálogo'
+                  )
+                "
+              >
+                Rechazar solicitud
+              </button>
+            }
+            @if (request.status === "accepted") {
+              <button
+                [disabled]="busy()"
+                (click)="transition(request, 'confirmed')"
+              >
+                Confirmar cupos y reserva
+              </button>
+            }
+            @if (request.status === "confirmed") {
+              <button
+                [disabled]="busy()"
+                (click)="transition(request, 'completed')"
+              >
+                Marcar completada</button
+              ><button
+                class="secondary"
+                [disabled]="busy()"
+                (click)="cancelId.set(request.id)"
+              >
+                Cancelar reserva
+              </button>
+            }
+            @if (
+              ["accepted", "confirmed", "completed"].includes(request.status) &&
+              request.quote &&
+              paid(request) < +request.quote.amount
+            ) {
+              <button
+                class="secondary"
+                [disabled]="busy()"
+                (click)="openPayment(request)"
+              >
+                Registrar cobro
+              </button>
+            }
+          }
+          @if (
+            request.status === "confirmed" || request.status === "completed"
+          ) {
+            <button class="secondary" (click)="voucher(request)">
+              Ver voucher
+            </button>
+          }
+        </div>
+        @if (cancelId() === request.id) {
+          <form
+            class="panel"
+            #cancelForm="ngForm"
+            (ngSubmit)="transition(request, 'cancelled', cancelReason)"
+          >
+            <label
+              >Motivo de cancelación<input
+                name="cancelReason"
+                [(ngModel)]="cancelReason"
+                required
+                minlength="3"
+                maxlength="1000"
+            /></label>
+            <p>
+              La cancelación libera cupos. Si hay cobros, la agencia debe
+              gestionar los reembolsos fuera de la plataforma.
+            </p>
+            <div class="actions">
+              <button class="danger" [disabled]="busy() || cancelForm.invalid">
+                Confirmar cancelación</button
+              ><button
+                type="button"
+                class="secondary"
+                (click)="cancelId.set(null)"
+              >
+                Volver
+              </button>
+            </div>
+          </form>
+        }
+        @if (quoteRequestId() === request.id) {
+          <form
+            class="panel"
+            #quoteForm="ngForm"
+            (ngSubmit)="createQuote(request)"
+          >
+            <h3>Importe final de toda la estancia o servicio</h3>
+            <div class="form-grid">
+              <label
+                >Total<input
+                  type="number"
+                  name="amount"
+                  [(ngModel)]="quoteAmount"
+                  required
+                  min="0.01"
+                  max="10000000"
+                  step="0.01" /></label
+              ><label
+                >Moneda<select name="currency" [(ngModel)]="quoteCurrency">
+                  <option>USD</option>
+                  <option>EUR</option>
+                  <option>CUP</option>
+                </select></label
+              >
+              <label
+                >Válida hasta<input
+                  type="datetime-local"
+                  name="expires"
+                  [(ngModel)]="quoteExpires"
+                  required /></label
+              ><label
+                >Depósito solicitado<input
+                  type="number"
+                  name="deposit"
+                  [(ngModel)]="quoteDeposit"
+                  required
+                  min="0"
+                  [max]="quoteAmount"
+                  step="0.01"
+              /></label>
+              <label
+                >Comisión interna (%)<input
+                  type="number"
+                  name="commission"
+                  [(ngModel)]="quoteCommission"
+                  min="0"
+                  max="100"
+                  required
+                  step="0.01"
+              /></label>
+              <label class="wide"
+                >Condiciones, inclusiones y cancelación<textarea
+                  name="conditions"
+                  [(ngModel)]="quoteConditions"
+                  maxlength="5000"
+                  required
+                ></textarea>
+              </label>
+              <div class="actions wide">
+                <button [disabled]="busy() || quoteForm.invalid">
+                  Enviar cotización</button
+                ><button
+                  type="button"
+                  class="secondary"
+                  [disabled]="busy()"
+                  (click)="quoteRequestId.set(null)"
+                >
+                  Descartar
+                </button>
+              </div>
+            </div>
+          </form>
+        }
+        @if (paymentId() === request.id) {
+          <form
+            class="panel"
+            #paymentForm="ngForm"
+            (ngSubmit)="recordPayment(request)"
+          >
+            <h3>Registrar un cobro recibido</h3>
+            <p>
+              Esto registra un pago recibido por tu agencia; no realiza cargos
+              bancarios.
+            </p>
+            <div class="form-grid">
+              <label
+                >Importe<input
+                  type="number"
+                  name="paidAmount"
+                  [(ngModel)]="paymentAmount"
+                  min="0.01"
+                  [max]="+(request.quote?.amount || 0) - paid(request)"
+                  step="0.01"
+                  required /></label
+              ><label
+                >Método<select name="method" [(ngModel)]="paymentMethod">
+                  <option value="transfer">Transferencia</option>
+                  <option value="cash">Efectivo</option>
+                  <option value="card_external">Tarjeta externa</option>
+                  <option value="other">Otro</option>
+                </select></label
+              ><label class="wide"
+                >Referencia única del cobro<input
+                  name="paymentReference"
+                  [(ngModel)]="paymentReference"
+                  required
+                  maxlength="200"
+              /></label>
+              <div class="actions wide">
+                <button [disabled]="busy() || paymentForm.invalid">
+                  Registrar cobro</button
+                ><button
+                  type="button"
+                  class="secondary"
+                  [disabled]="busy()"
+                  (click)="paymentId.set(null)"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          </form>
+        }
+        <details style="margin-top: 20px">
+          <summary>Historial de actividad</summary>
+          @for (event of request.events; track event.id) {
+            <p>
+              {{ event.created_at | date: "dd/MM/yyyy HH:mm" }} ·
+              {{ statusLabels[event.to_status] }}
+              @if (event.note) {
+                · {{ event.note }}
+              }
+            </p>
+          }
+          @for (revision of request.revisions; track revision.id) {
+            <p>
+              Cotización anterior: {{ revision.terms.amount }}
+              {{ revision.terms.currency }} · {{ revision.terms.conditions }}
+            </p>
+          }
+        </details>
+      </article>
+    } @empty {
+      <p class="empty">
+        {{ loading() ? "Cargando…" : "No hay solicitudes con estos filtros." }}
+      </p>
+    }
+    <div class="actions">
+      <button
+        class="secondary"
+        [disabled]="loading() || busy() || page() === 0"
+        (click)="changePage(-1)"
+      >
+        Anterior</button
+      ><button
+        class="secondary"
+        [disabled]="loading() || busy() || (page() + 1) * 25 >= total()"
+        (click)="changePage(1)"
+      >
+        Siguiente
+      </button>
+    </div>
+    @if (selectedVoucher(); as request) {
+      <section class="voucher panel">
+        <h2>Voucher {{ request.reference }}</h2>
+        <p>{{ request.agencyName }} · {{ request.contactName }}</p>
+        <p>
+          {{ request.checkIn }} → {{ request.checkOut }} ·
+          {{ statusLabels[request.status] }}
+        </p>
+        @for (item of request.items; track item.listing_id) {
+          <p>{{ item.quantity }} × {{ item.listing_name }}</p>
+        }
+        <p>
+          Total: {{ request.quote?.amount }} {{ request.quote?.currency }} ·
+          Cobros registrados: {{ paid(request) }}
+        </p>
+        <pre>{{ request.quote?.conditions }}</pre>
+        <div class="actions">
+          <button (click)="downloadVoucher(request)">Descargar voucher</button
+          ><button class="secondary" (click)="selectedVoucher.set(null)">
+            Cerrar
+          </button>
+        </div>
+      </section>
+    }
+  </main></ion-content
+>

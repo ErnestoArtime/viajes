@@ -1,0 +1,355 @@
+<ion-content
+  ><main class="workspace">
+    <div class="toolbar">
+      <div>
+        <span class="kicker">Catálogo y disponibilidad</span>
+        <h1>Lo que tu agencia ofrece.</h1>
+        <p>
+          {{ catalog.records().length }} de
+          {{ product.agency()?.listingLimit }} fichas incluidas.
+        </p>
+      </div>
+      <button [disabled]="busy() || !product.sellingEnabled()" (click)="edit()">
+        Nueva ficha
+      </button>
+    </div>
+    <nav>
+      <a routerLink="/operator">Resumen</a
+      ><a routerLink="/operator/reservas">Reservas</a
+      ><a routerLink="/operator/producto">Marca y equipo</a>
+    </nav>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    @if (message()) {
+      <p class="success" role="status">{{ message() }}</p>
+    }
+    @if (editing()) {
+      <form class="panel" #listingForm="ngForm" (ngSubmit)="save()">
+        <h2>{{ draft.id ? "Editar ficha" : "Crear ficha" }}</h2>
+        <div class="form-grid">
+          <label
+            >Nombre<input
+              name="name"
+              [(ngModel)]="draft.name"
+              (blur)="makeSlug()"
+              required
+              minlength="2"
+              maxlength="150"
+          /></label>
+          <label
+            >Enlace<input
+              name="slug"
+              [(ngModel)]="draft.slug"
+              required
+              pattern="[a-z0-9][a-z0-9-]{1,149}"
+          /></label>
+          <label
+            >Tipo<select name="category" [(ngModel)]="draft.category">
+              <option value="hotel">Hotel</option>
+              <option value="hostal">Hostal</option>
+              <option value="villa">Villa</option>
+              @if (product.config().enabledModules.includes("experiences")) {
+                <option value="experience">Experiencia</option>
+              }
+              @if (product.config().enabledModules.includes("transport")) {
+                <option value="transport">Traslado</option>
+              }
+            </select></label
+          >
+          <label
+            >Destino / localidad<input
+              name="location"
+              [(ngModel)]="draft.location"
+              maxlength="150"
+              required
+          /></label>
+          <label
+            >Provincia / región<input
+              name="province"
+              [(ngModel)]="draft.province"
+              maxlength="150"
+              required
+          /></label>
+          <label
+            >Viajeros por unidad<input
+              type="number"
+              name="guests"
+              [(ngModel)]="draft.max_guests"
+              required
+              min="1"
+              max="1000"
+              step="1"
+          /></label>
+          <label
+            >Unidades disponibles<input
+              type="number"
+              name="stock"
+              [(ngModel)]="draft.stock"
+              required
+              min="1"
+              max="10000"
+              step="1"
+          /></label>
+          <label
+            >Precio desde<input
+              type="number"
+              name="price"
+              [(ngModel)]="draft.price"
+              required
+              min="0"
+              max="1000000"
+              step="0.01"
+          /></label>
+          <label
+            >Moneda<select name="currency" [(ngModel)]="draft.currency">
+              <option>USD</option>
+              <option>EUR</option>
+              <option>CUP</option>
+            </select></label
+          >
+          <label
+            >Unidad de precio<select
+              name="priceUnit"
+              [(ngModel)]="draft.price_unit"
+            >
+              <option value="night">Noche</option>
+              <option value="person">Persona</option>
+              <option value="group">Grupo</option>
+              <option value="vehicle">Vehículo</option>
+            </select></label
+          >
+          <label class="wide"
+            >Descripción<textarea
+              name="description"
+              [(ngModel)]="draft.description"
+              maxlength="5000"
+              required
+            ></textarea>
+          </label>
+          <label class="wide"
+            >Imagen de la ficha<input
+              name="image"
+              [(ngModel)]="draft.image_url"
+              required
+              pattern="(https://.*|/placeholder.svg|/api/storage/.*)"
+            /><small
+              >Sube una imagen al servidor, usa una imagen autorizada con HTTPS
+              o deja /placeholder.svg.</small
+            ></label
+          >
+          <label class="wide"
+            >O sube una imagen desde tu dispositivo<input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              [disabled]="busy()"
+              (change)="upload($event)"
+            /><small
+              >JPG, PNG o WebP, hasta 5 MB. Se guarda en el servidor de la
+              plataforma.</small
+            ></label
+          >
+          @if (draft.image_url) {
+            <img
+              viajesImage
+              class="preview wide"
+              [src]="draft.image_url"
+              alt="Vista previa de la imagen de la ficha"
+            />
+          }
+          <label
+            >Comodidades (separadas por comas)<input
+              name="amenities"
+              [(ngModel)]="amenities"
+              maxlength="1000"
+          /></label>
+          <label
+            >Etiquetas (separadas por comas)<input
+              name="tags"
+              [(ngModel)]="tags"
+              maxlength="500"
+          /></label>
+          <label class="check wide"
+            ><input
+              type="checkbox"
+              name="published"
+              [(ngModel)]="draft.published"
+            />Publicar en el escaparate de la agencia</label
+          >
+          <div class="actions wide">
+            <button [disabled]="busy() || listingForm.invalid">
+              {{ busy() ? "Guardando…" : "Guardar ficha" }}</button
+            ><button
+              type="button"
+              class="secondary"
+              [disabled]="busy()"
+              (click)="editing.set(false)"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      </form>
+    }
+    <section class="panel">
+      <h2>Tus fichas</h2>
+      @for (item of catalog.records(); track item.id) {
+        <div class="row">
+          <img
+            viajesImage
+            class="preview"
+            [src]="item.image_url"
+            [alt]="item.name"
+          />
+          <div>
+            <strong>{{ item.name }}</strong>
+            <p>
+              {{ item.location }} · {{ item.price }} {{ item.currency }} ·
+              {{ item.stock }} unidades · {{ item.max_guests }} viajeros/unidad
+            </p>
+            <span class="badge">{{
+              item.published ? "Publicada" : "Borrador"
+            }}</span>
+          </div>
+          <div class="actions">
+            <button class="secondary" [disabled]="busy()" (click)="edit(item)">
+              Editar</button
+            ><a
+              [routerLink]="['/oferta', item.slug]"
+              target="_blank"
+              rel="noopener"
+              >Ver ficha</a
+            >
+          </div>
+        </div>
+      } @empty {
+        <p class="empty">
+          Crea tu primera ficha. Puedes guardarla como borrador hasta tener
+          todos los datos.
+        </p>
+      }
+    </section>
+    <form class="panel" #blockForm="ngForm" (ngSubmit)="block()">
+      <h2>Bloquear fechas</h2>
+      <p>
+        El intervalo incluye la entrada y excluye la salida. Los bloqueos
+        impiden nuevas confirmaciones.
+      </p>
+      <div class="form-grid">
+        <label class="wide"
+          >Ficha<select name="blockListing" [(ngModel)]="blockListing" required>
+            <option value="">Selecciona una ficha</option>
+            @for (item of catalog.records(); track item.id) {
+              <option [value]="item.id">{{ item.name }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Desde<input
+            name="start"
+            type="date"
+            [(ngModel)]="blockStart"
+            required /></label
+        ><label
+          >Hasta<input
+            name="end"
+            type="date"
+            [(ngModel)]="blockEnd"
+            [min]="blockStart"
+            required
+        /></label>
+        <label class="wide"
+          >Motivo<input
+            name="reason"
+            [(ngModel)]="blockReason"
+            maxlength="200"
+            placeholder="Mantenimiento, cierre o venta externa"
+        /></label>
+        <button
+          [disabled]="busy() || blockForm.invalid || blockStart >= blockEnd"
+        >
+          Bloquear intervalo
+        </button>
+      </div>
+    </form>
+    <section class="panel">
+      <h2>Bloqueos registrados</h2>
+      @for (block of blocks(); track block.id) {
+        <div class="row">
+          <div>
+            <strong>{{ listingName(block.listing_id) }}</strong>
+            <p>
+              {{ block.starts_on }} → {{ block.ends_on }} · {{ block.reason }}
+            </p>
+          </div>
+          <button
+            class="secondary"
+            [disabled]="busy()"
+            (click)="removeBlock(block)"
+          >
+            Retirar bloqueo
+          </button>
+        </div>
+      } @empty {
+        <p>No hay fechas bloqueadas.</p>
+      }
+    </section>
+    <section class="panel">
+      <h2>Imágenes de la agencia</h2>
+      <p>
+        Últimas 100 imágenes subidas al VPS. Puedes eliminar imágenes que no
+        estén en ninguna ficha.
+      </p>
+      @for (item of media(); track item.path) {
+        <div class="row">
+          <img
+            viajesImage
+            class="preview"
+            [src]="item.url"
+            alt="Imagen de la agencia"
+          />
+          <div>
+            <small>{{ item.name }}</small>
+            <p>
+              {{
+                item.used ? "En uso en el catálogo" : "Sin usar en una ficha"
+              }}
+            </p>
+          </div>
+          <button
+            class="secondary"
+            [disabled]="busy() || item.used"
+            (click)="removeMedia.set(item)"
+          >
+            Eliminar imagen
+          </button>
+        </div>
+      } @empty {
+        <p>Aún no has subido imágenes al servidor.</p>
+      }
+      @if (removeMedia(); as item) {
+        <div class="notice">
+          <p>
+            Esta imagen se eliminará del servidor y dejará de estar disponible
+            mediante su enlace. Conserva una copia original antes de continuar.
+          </p>
+          <div class="actions">
+            <button
+              class="danger"
+              [disabled]="busy()"
+              (click)="deleteMedia(item)"
+            >
+              Confirmar eliminación</button
+            ><button
+              class="secondary"
+              [disabled]="busy()"
+              (click)="removeMedia.set(null)"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      }
+    </section>
+  </main></ion-content
+>

@@ -1,137 +1,237 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { IonBadge, IonButton, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonSelect, IonSelectOption, IonTextarea, IonTitle, IonToolbar } from '@ionic/angular/standalone';
-import { addIcons } from 'ionicons';
-import { refreshOutline } from 'ionicons/icons';
-
-import { OperatorQuoteRequest, OperatorRequestsRepository, QuoteRequestStatus } from '../../core/services/operator-requests.repository';
-
-const statusLabels: Record<QuoteRequestStatus, string> = {
-  submitted: 'Enviada',
-  reviewing: 'En revision',
-  quoted: 'Cotizada',
-  accepted: 'Aceptada',
-  confirmed: 'Confirmada',
-  completed: 'Completada',
-  rejected: 'Rechazada',
-  cancelled: 'Cancelada'
-};
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+} from "@angular/core";
+import { DatePipe } from "@angular/common";
+import { FormsModule } from "@angular/forms";
+import { ActivatedRoute, RouterLink } from "@angular/router";
+import { IonContent } from "@ionic/angular/standalone";
+import { TenantProductService } from "@viajes/tenant-config";
+import {
+  OperatorQuoteRequest,
+  OperatorRequestsRepository,
+  QuoteRequestStatus,
+  requestStatusLabels,
+} from "../../core/services/operator-requests.repository";
+import { productError } from "../../core/utils/product-error";
+import { csvCell, downloadFile, escapeHtml } from "../../core/utils/download";
 
 @Component({
-  selector: 'viajes-operator-requests',
+  selector: "viajes-operator-requests",
   standalone: true,
-  imports: [CommonModule, FormsModule, IonBadge, IonButton, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonSelect, IonSelectOption, IonTextarea, IonTitle, IonToolbar],
-  template: `
-    <ion-header><ion-toolbar><ion-title>Solicitudes de viaje</ion-title><ion-button slot="end" fill="clear" aria-label="Actualizar solicitudes" (click)="load()"><ion-icon name="refresh-outline"></ion-icon></ion-button></ion-toolbar></ion-header>
-    <ion-content class="ion-padding">
-      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-      @if (loading()) { <p aria-live="polite">Cargando solicitudes...</p> }
-      @if (!loading() && !error() && requests().length === 0) { <p class="empty">No hay solicitudes para este operador.</p> }
-      <ion-list>
-        @for (request of requests(); track request.id) {
-          <ion-item>
-            <ion-label>
-              <h2>{{ request.reference }} <ion-badge [color]="statusColor(request.status)">{{ statusLabels[request.status] }}</ion-badge></h2>
-              <p>{{ request.contactName }} · {{ request.contactEmail }}</p>
-              <p>{{ request.checkIn }} a {{ request.checkOut }} · {{ request.adults + request.children }} huespedes · {{ request.rooms }} habitaciones</p>
-              @if (request.notes) { <p>{{ request.notes }}</p> }
-            </ion-label>
-            @if (request.status === 'submitted') { <ion-button slot="end" size="small" (click)="moveToReview(request)">Revisar</ion-button> }
-            @if (request.status === 'reviewing') { <ion-button slot="end" size="small" (click)="prepareQuote(request)">Preparar cotizacion</ion-button> }
-          </ion-item>
-          @if (quoteRequestId() === request.id) {
-            <section class="quote-editor" aria-label="Crear cotizacion">
-              <ion-input type="number" min="0" label="Importe" labelPlacement="stacked" [ngModel]="quoteAmount()" (ngModelChange)="quoteAmount.set(positiveAmount($event))"></ion-input>
-              <ion-select label="Moneda" labelPlacement="stacked" [ngModel]="quoteCurrency()" (ngModelChange)="quoteCurrency.set($event)"><ion-select-option value="USD">USD</ion-select-option><ion-select-option value="CUP">CUP</ion-select-option><ion-select-option value="EUR">EUR</ion-select-option></ion-select>
-              <ion-input type="datetime-local" label="Vigencia" labelPlacement="stacked" [ngModel]="quoteExpiresAt()" (ngModelChange)="quoteExpiresAt.set($event)"></ion-input>
-              <ion-textarea label="Condiciones" labelPlacement="stacked" [ngModel]="quoteConditions()" (ngModelChange)="quoteConditions.set($event)"></ion-textarea>
-              <ion-button [disabled]="quoteAmount() < 0 || !quoteExpiresAt()" (click)="createQuote(request)">Enviar cotizacion</ion-button>
-            </section>
-          }
-        }
-      </ion-list>
-    </ion-content>
-  `,
-  styles: ['.error { color: var(--ion-color-danger); } .empty { color: var(--ion-color-medium); padding: 2rem 0; } ion-badge { margin-left: .5rem; } .quote-editor { display: grid; gap: 12px; margin: 0 16px 18px; padding: 16px; border: 1px solid var(--ion-color-light-shade); border-radius: 8px; }'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  imports: [FormsModule, RouterLink, IonContent, DatePipe],
+  templateUrl: "./operator-requests.component.html",
+  styleUrl: "../../shared/operations.scss",
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OperatorRequestsComponent {
   private readonly repository = inject(OperatorRequestsRepository);
+  protected readonly product = inject(TenantProductService);
+  protected readonly traveler = Boolean(
+    inject(ActivatedRoute).snapshot.data["traveler"],
+  );
   protected readonly requests = signal<OperatorQuoteRequest[]>([]);
   protected readonly loading = signal(false);
+  protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly statusLabels = statusLabels;
+  protected readonly message = signal<string | null>(null);
+  protected readonly statusLabels = requestStatusLabels;
+  protected readonly statuses = Object.keys(
+    requestStatusLabels,
+  ) as QuoteRequestStatus[];
+  protected readonly page = signal(0);
+  protected readonly total = signal(0);
+  protected status = "all";
+  protected search = "";
   protected readonly quoteRequestId = signal<string | null>(null);
-  protected readonly quoteAmount = signal(0);
-  protected readonly quoteCurrency = signal<'USD' | 'CUP' | 'EUR'>('USD');
-  protected readonly quoteExpiresAt = signal('');
-  protected readonly quoteConditions = signal('');
-
+  protected quoteAmount = 0;
+  protected quoteCurrency: "USD" | "CUP" | "EUR" = "USD";
+  protected quoteExpires = "";
+  protected quoteConditions = "";
+  protected quoteDeposit = 0;
+  protected quoteCommission = 0;
+  protected readonly paymentId = signal<string | null>(null);
+  protected paymentAmount = 0;
+  protected paymentMethod = "transfer";
+  protected paymentReference = "";
+  protected readonly cancelId = signal<string | null>(null);
+  protected cancelReason = "";
+  protected readonly selectedVoucher = signal<OperatorQuoteRequest | null>(
+    null,
+  );
+  protected readonly advanced = computed(() =>
+    this.product.config().enabledModules.includes("analytics"),
+  );
   constructor() {
-    addIcons({ refreshOutline });
     void this.load();
   }
-
-  async load(): Promise<void> {
+  protected async load(reset = false): Promise<void> {
+    if (this.loading()) return;
+    if (reset) this.page.set(0);
     this.loading.set(true);
     this.error.set(null);
+    this.requests.set([]);
     try {
-      this.requests.set(await this.repository.list());
+      const result = await this.repository.list(
+        this.traveler,
+        this.page(),
+        this.status,
+        this.search,
+      );
+      this.requests.set(result.items);
+      this.total.set(result.count);
     } catch (error) {
-      this.error.set(error instanceof Error ? error.message : 'No se pudieron cargar las solicitudes.');
+      this.error.set(productError(error));
     } finally {
       this.loading.set(false);
     }
   }
-
-  async moveToReview(request: OperatorQuoteRequest): Promise<void> {
-    await this.transition(request, 'reviewing');
+  protected async changePage(delta: number): Promise<void> {
+    if (this.loading()) return;
+    this.page.update((page) => Math.max(0, page + delta));
+    await this.load();
   }
-
+  protected async transition(
+    request: OperatorQuoteRequest,
+    status: QuoteRequestStatus,
+    note?: string,
+  ): Promise<void> {
+    await this.action(async () => {
+      await this.repository.transition(request.id, status, note);
+      this.cancelId.set(null);
+      await this.load();
+    }, "Estado actualizado.");
+  }
   protected prepareQuote(request: OperatorQuoteRequest): void {
     this.quoteRequestId.set(request.id);
-    this.quoteAmount.set(0);
-    this.quoteCurrency.set('USD');
-    this.quoteExpiresAt.set('');
-    this.quoteConditions.set('');
+    this.quoteAmount = 0;
+    this.quoteDeposit = 0;
+    this.quoteCommission = 0;
+    this.quoteCurrency = "USD";
+    this.quoteExpires = "";
+    this.quoteConditions = "";
+    this.error.set(null);
   }
-
-  protected positiveAmount(value: number | string): number {
-    const amount = Number(value);
-    return Number.isFinite(amount) ? Math.max(0, amount) : 0;
-  }
-
   protected async createQuote(request: OperatorQuoteRequest): Promise<void> {
-    const expiresAt = new Date(this.quoteExpiresAt());
-    if (Number.isNaN(expiresAt.getTime()) || expiresAt <= new Date()) {
-      this.error.set('Indica una fecha de vigencia futura.');
+    const expires = new Date(this.quoteExpires);
+    if (
+      !Number.isFinite(expires.getTime()) ||
+      expires <= new Date() ||
+      this.quoteAmount <= 0
+    ) {
+      this.error.set("Indica un importe positivo y una vigencia futura.");
       return;
     }
-    try {
+    await this.action(async () => {
       await this.repository.createQuote(request.id, {
-        amount: this.quoteAmount(),
-        currency: this.quoteCurrency(),
-        expiresAt: expiresAt.toISOString(),
-        conditions: this.quoteConditions().trim() || undefined
+        amount: this.quoteAmount,
+        currency: this.quoteCurrency,
+        expiresAt: expires.toISOString(),
+        conditions: this.quoteConditions,
+        deposit: this.quoteDeposit,
+        commission: this.quoteCommission,
       });
       this.quoteRequestId.set(null);
       await this.load();
-    } catch (error) {
-      this.error.set(error instanceof Error ? error.message : 'No se pudo crear la cotizacion.');
-    }
+    }, "Cotización enviada al viajero.");
   }
-
-  protected statusColor(status: QuoteRequestStatus): string {
-    return ({ submitted: 'primary', reviewing: 'warning', quoted: 'tertiary', accepted: 'success', confirmed: 'success', completed: 'success', rejected: 'danger', cancelled: 'medium' } as Record<QuoteRequestStatus, string>)[status];
+  protected expired(request: OperatorQuoteRequest): boolean {
+    return !request.quote || new Date(request.quote.expires_at) <= new Date();
   }
-
-  private async transition(request: OperatorQuoteRequest, status: QuoteRequestStatus): Promise<void> {
-    try {
-      await this.repository.transition(request.id, status);
+  protected paid(request: OperatorQuoteRequest): number {
+    return request.payments.reduce(
+      (sum, payment) => sum + Number(payment.amount),
+      0,
+    );
+  }
+  protected openPayment(request: OperatorQuoteRequest): void {
+    this.paymentId.set(request.id);
+    this.paymentAmount = Math.max(
+      0,
+      Number(request.quote?.amount || 0) - this.paid(request),
+    );
+    this.paymentReference = "";
+    this.paymentMethod = "transfer";
+  }
+  protected async recordPayment(request: OperatorQuoteRequest): Promise<void> {
+    await this.action(async () => {
+      await this.repository.recordPayment(
+        request.id,
+        this.paymentAmount,
+        this.paymentMethod,
+        this.paymentReference.trim(),
+      );
+      this.paymentId.set(null);
       await this.load();
+    }, "Cobro manual registrado.");
+  }
+  protected voucher(request: OperatorQuoteRequest): void {
+    this.selectedVoucher.set(request);
+  }
+  protected async reopen(request: OperatorQuoteRequest): Promise<void> {
+    await this.action(async () => {
+      await this.repository.reopenQuote(request.id);
+      await this.load();
+    }, "La cotización anterior se ha archivado. Puedes preparar una nueva.");
+  }
+  protected downloadVoucher(request: OperatorQuoteRequest): void {
+    const e = escapeHtml;
+    const content = `<!doctype html><html lang="es"><meta charset="utf-8"><title>Voucher ${e(request.reference)}</title><style>body{font:16px/1.6 sans-serif;max-width:750px;margin:50px auto;padding:24px;color:#143b40}h1{border-bottom:2px solid;padding-bottom:18px}table{width:100%;border-collapse:collapse}td{padding:12px;border-bottom:1px solid #ddd}pre{white-space:pre-wrap;font:inherit}</style><h1>${e(request.agencyName)} · Voucher</h1><h2>${e(request.reference)}</h2><p>Estado: ${e(requestStatusLabels[request.status])}</p><p>Viajero: ${e(request.contactName)}<br>Entrada: ${e(request.checkIn)} · Salida: ${e(request.checkOut)}<br>${request.adults + request.children} viajeros</p><table>${request.items.map((item) => `<tr><td>${e(item.listing_name || item.listing_id)}</td><td>${item.quantity} unidades</td></tr>`).join("")}</table><h3>Total acordado: ${e(request.quote?.amount)} ${e(request.quote?.currency)}</h3><p>Cobros registrados al emitir: ${this.paid(request)} ${e(request.quote?.currency)}</p><pre>${e(request.quote?.conditions || "")}</pre><p>Contacto agencia: ${e(request.agencyEmail)} ${e(request.agencyPhone)}</p><small>Emitido ${e(new Date().toISOString())}. Verifica el estado actualizado con la agencia. Este voucher no es una factura fiscal ni un comprobante de pago bancario.</small></html>`;
+    downloadFile(
+      `voucher-${request.reference}.html`,
+      content,
+      "text/html;charset=utf-8",
+    );
+  }
+  protected exportPage(): void {
+    const rows = [
+      [
+        "Referencia",
+        "Estado",
+        "Entrada",
+        "Salida",
+        "Nombre",
+        "Correo",
+        "Importe",
+        "Moneda",
+        "Cobros registrados",
+      ],
+      ...this.requests().map((request) => [
+        request.reference,
+        requestStatusLabels[request.status],
+        request.checkIn,
+        request.checkOut,
+        request.contactName,
+        request.contactEmail,
+        request.quote?.amount,
+        request.quote?.currency,
+        this.paid(request),
+      ]),
+    ];
+    downloadFile(
+      "reservas-pagina-" + (this.page() + 1) + ".csv",
+      "\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\r\n"),
+      "text/csv;charset=utf-8",
+    );
+  }
+  private async action(
+    work: () => Promise<void>,
+    success: string,
+  ): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.error.set(null);
+    this.message.set(null);
+    try {
+      await work();
+      this.message.set(success);
     } catch (error) {
-      this.error.set(error instanceof Error ? error.message : 'No se pudo actualizar la solicitud.');
+      this.error.set(productError(error));
+    } finally {
+      this.busy.set(false);
     }
   }
 }

@@ -1,1 +1,122 @@
-<ion-content fullscreen="true"><main class="shell"><header><span class="eyebrow">Tu espacio de viaje</span><h1>Guardados, carrito e itinerario.</h1><p>Todo lo que estás considerando queda contigo en este dispositivo hasta que inicies sesión.</p></header><div class="grid"><section><div class="section-title"><h2>Tu carrito</h2><span>{{ travelStore.cartCount() }} opciones</span></div>@for (item of travelStore.cart(); track item.listingId) { <article class="cart-item"><img [src]="item.listing.imageUrl" [alt]="item.listing.name"><div><h3>{{ item.listing.name }}</h3><p>{{ item.listing.location }}, {{ item.listing.province }}</p><strong>{{ item.listing.nightlyPrice }} {{ item.listing.currency }} por noche</strong></div><div class="quantity"><ion-button fill="clear" (click)="updateQuantity(item.listingId, item.quantity - 1)">−</ion-button><span>{{ item.quantity }}</span><ion-button fill="clear" (click)="updateQuantity(item.listingId, item.quantity + 1)">+</ion-button></div></article> } @empty { <div class="empty">Aún no tienes opciones en el carrito.<ion-button routerLink="/buscar">Explorar alojamientos</ion-button></div> } @if (travelStore.cartCount()) { <footer class="cart-total"><div><span>Total orientativo</span><strong>{{ travelStore.cartTotal() }} USD</strong></div><ion-button routerLink="/checkout" color="secondary">Continuar</ion-button></footer> }</section><aside><div class="section-title"><h2>Itinerario</h2><ion-icon name="calendar-outline"></ion-icon></div>@for (item of travelStore.itinerary(); track item.id) { <article class="itinerary-item"><div><span>{{ item.date }}</span><strong>{{ item.listing.name }}</strong></div><ion-button fill="clear" aria-label="Eliminar del itinerario" (click)="travelStore.removeItineraryItem(item.id)"><ion-icon name="trash-outline"></ion-icon></ion-button></article> } @empty { <p class="muted">Añade una oferta desde su ficha para formar tu viaje.</p> }</aside></div><section class="favorites"><div class="section-title"><h2>Favoritos</h2><ion-icon name="heart-outline"></ion-icon></div><div class="favorite-grid">@for (listing of travelStore.favorites(); track listing.id) { <a [routerLink]="['/oferta', listing.slug ?? listing.id]"><img [src]="listing.imageUrl" [alt]="listing.name"><span>{{ listing.name }}</span></a> } @empty { <p class="muted">Guarda los lugares que no quieres perder de vista.</p> }</div></section></main></ion-content>
+<ion-content fullscreen="true"
+  ><main class="shell">
+    <header>
+      <span class="eyebrow">Tu espacio de viaje</span>
+      <h1>Tus opciones y lugares guardados.</h1>
+      <p>
+        Tus guardados permanecen en este navegador. Las solicitudes y reservas
+        se conservan en tu cuenta.
+      </p>
+      <ion-button routerLink="/solicitudes" fill="outline"
+        >Ver mis solicitudes y reservas</ion-button
+      >
+    </header>
+    <div class="grid">
+      <section>
+        <div class="section-title">
+          <h2>Opciones de la solicitud</h2>
+          <span>{{ travelStore.cartCount() }} unidades</span>
+        </div>
+        @for (item of travelStore.cart(); track item.listingId) {
+          <article class="cart-item">
+            <img
+              viajesImage
+              [src]="item.listing.imageUrl"
+              [alt]="item.listing.name"
+            />
+            <div>
+              <h3>{{ item.listing.name }}</h3>
+              <p>{{ item.listing.location }}, {{ item.listing.province }}</p>
+              <strong
+                >{{ item.listing.nightlyPrice }} {{ item.listing.currency }} por
+                {{ priceUnits[item.listing.priceUnit || "night"] }}</strong
+              >
+              @if (item.stay; as stay) {
+                <p>{{ formatStayDate(stay.checkIn) }} → {{ formatStayDate(stay.checkOut) }} · {{ stay.guests }} {{ stay.guests === 1 ? "viajero" : "viajeros" }} · {{ stay.rooms }} {{ stay.rooms === 1 ? "habitación" : "habitaciones" }}</p>
+              }
+            </div>
+            <div class="quantity">
+              <ion-button
+                fill="clear"
+                [attr.aria-label]="'Quitar una unidad de ' + item.listing.name"
+                (click)="updateQuantity(item.listingId, item.quantity - 1)"
+                >−</ion-button
+              ><span>{{ item.quantity }}</span
+              ><ion-button
+                fill="clear"
+                [disabled]="item.quantity >= 99"
+                [attr.aria-label]="'Añadir una unidad de ' + item.listing.name"
+                (click)="updateQuantity(item.listingId, item.quantity + 1)"
+                >+</ion-button
+              >
+            </div>
+          </article>
+        } @empty {
+          <div class="empty">
+            Aún no has seleccionado opciones.<ion-button
+              routerLink="/buscar"
+              >Explorar alojamientos</ion-button
+            >
+          </div>
+        }
+        @if (travelStore.cartCount()) {
+          <footer class="cart-total">
+            <div>
+              <span>{{ travelStore.cartStay().conflict
+                ? "Tus opciones de alojamiento tienen datos distintos. Puedes unificarlos al revisar."
+                : "La agencia confirmará disponibilidad y precio final." }}</span>
+            </div>
+            <ion-button routerLink="/checkout" color="secondary"
+              >Revisar solicitud</ion-button
+            >
+          </footer>
+        }
+      </section>
+      <aside>
+        <div class="section-title">
+          <h2>Itinerario</h2>
+          <ion-icon name="calendar-outline"></ion-icon>
+        </div>
+        @for (item of travelStore.itinerary(); track item.id) {
+          <article class="itinerary-item">
+            <div>
+              <span>{{ item.date }}</span
+              ><strong>{{ item.listing.name }}</strong>
+            </div>
+            <ion-button
+              fill="clear"
+              aria-label="Eliminar del itinerario"
+              (click)="travelStore.removeItineraryItem(item.id)"
+              ><ion-icon name="trash-outline"></ion-icon
+            ></ion-button>
+          </article>
+        } @empty {
+          <p class="muted">
+            Añade una oferta desde su ficha para formar tu viaje.
+          </p>
+        }
+      </aside>
+    </div>
+    <section class="favorites">
+      <div class="section-title">
+        <h2>Favoritos</h2>
+        <ion-icon name="heart-outline"></ion-icon>
+      </div>
+      <div class="favorite-grid">
+        @for (listing of travelStore.favorites(); track listing.id) {
+          <a [routerLink]="['/oferta', listing.slug ?? listing.id]"
+            ><img
+              viajesImage
+              [src]="listing.imageUrl"
+              [alt]="listing.name"
+            /><span>{{ listing.name }}</span></a
+          >
+        } @empty {
+          <p class="muted">
+            Guarda los lugares que no quieres perder de vista.
+          </p>
+        }
+      </div>
+    </section>
+  </main></ion-content
+>

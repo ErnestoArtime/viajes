@@ -4,6 +4,18 @@
   "projectType": "application",
   "sourceRoot": "apps/portal/src",
   "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": { "command": "vitest run apps/portal/src/app/core/utils" }
+    },
+    "test-api": {
+      "executor": "nx:run-commands",
+      "options": { "command": "node tools/vps/smoke.mjs" }
+    },
+    "test-e2e": {
+      "executor": "nx:run-commands",
+      "options": { "command": "playwright test" }
+    },
     "build": {
       "executor": "@angular/build:application",
       "options": {
@@ -19,9 +31,7 @@
             "input": "apps/portal/public"
           }
         ],
-        "styles": [
-          "apps/portal/src/styles.scss"
-        ]
+        "styles": ["apps/portal/src/styles.scss"]
       },
       "configurations": {
         "production": {
@@ -37,6 +47,7 @@
     },
     "serve": {
       "executor": "@angular/build:dev-server",
+      "options": { "proxyConfig": "apps/portal/proxy.conf.json" },
       "configurations": {
         "production": {
           "buildTarget": "portal:build:production"

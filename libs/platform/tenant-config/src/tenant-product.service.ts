@@ -1,118 +1,185 @@
-import { isPlatformBrowser } from '@angular/common';
-import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
-
-import { FeatureFlagsService } from './feature-flags.service';
+import { Injectable, computed, inject, signal } from "@angular/core";
+import {
+  getSupabaseClient,
+  getSupabaseRuntimeConfig,
+} from "@viajes/supabase-adapter";
+import { FeatureFlagsService } from "./feature-flags.service";
 import {
   CommercialPlanId,
   ProductModuleId,
   TenantProductConfig,
   commercialPlans,
   defaultTenantProductConfig,
-  featureFlagsForModules
-} from './product-catalog.model';
+  featureFlagsForModules,
+} from "./product-catalog.model";
 
-const STORAGE_KEY = 'viajes:tenant-product-config';
+export interface Agency {
+  id: string;
+  slug: string;
+  name: string;
+  planId: CommercialPlanId;
+  modules: ProductModuleId[];
+  subscriptionStatus: "trial" | "active" | "past_due" | "suspended";
+  trialEndsAt: string | null;
+  isDemo: boolean;
+  contactPhone: string | null;
+  listingLimit: number;
+  teamLimit: number;
+  branding: TenantProductConfig["branding"];
+}
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class TenantProductService {
-  private readonly platformId = inject(PLATFORM_ID);
   private readonly featureFlags = inject(FeatureFlagsService);
-  private readonly canPersist = isPlatformBrowser(this.platformId);
-  private readonly _config = signal<TenantProductConfig>(this.load());
-
-  readonly config = this._config.asReadonly();
-  readonly activePlan = computed(() => commercialPlans.find(plan => plan.id === this._config().planId) ?? commercialPlans[1]);
-  readonly monthlyAddOnsUsd = computed(() => this._config().enabledModules
-    .filter(moduleId => !this.activePlan().includedModules.includes(moduleId))
-    .reduce((total, moduleId) => total + (this.modulePrice(moduleId) ?? 0), 0));
+  private readonly client = getSupabaseClient();
+  private readonly state = signal<TenantProductConfig>(
+    structuredClone(defaultTenantProductConfig),
+  );
+  readonly config = this.state.asReadonly();
+  readonly agency = signal<Agency | null>(null);
+  readonly error = signal<string | null>(null);
+  readonly connected = Boolean(this.client);
+  readonly activePlan = computed(
+    () =>
+      commercialPlans.find((plan) => plan.id === this.config().planId) ??
+      commercialPlans[0],
+  );
+  readonly monthlyAddOnsUsd = computed(() => 0);
+  readonly sellingEnabled = computed(() => {
+    const agency = this.agency();
+    return (
+      !this.connected ||
+      Boolean(
+        agency &&
+        (agency.subscriptionStatus === "active" ||
+          (agency.subscriptionStatus === "trial" &&
+            agency.trialEndsAt &&
+            new Date(agency.trialEndsAt) > new Date())),
+      )
+    );
+  });
 
   constructor() {
-    // A tenant profile is the source of truth for the route-level capabilities.
-    this.syncFeatureFlags();
+    this.syncFlags();
   }
 
-  applyPlan(planId: CommercialPlanId): void {
-    const plan = commercialPlans.find(item => item.id === planId);
-    if (!plan) return;
-
-    this._config.update(config => ({
-      ...config,
-      planId,
-      enabledModules: [...plan.includedModules]
-    }));
-    this.syncFeatureFlags();
-  }
-
-  toggleModule(moduleId: ProductModuleId): void {
-    const included = this.activePlan().includedModules.includes(moduleId);
-    if (included) return;
-
-    this._config.update(config => ({
-      ...config,
-      enabledModules: config.enabledModules.includes(moduleId)
-        ? config.enabledModules.filter(id => id !== moduleId)
-        : [...config.enabledModules, moduleId]
-    }));
-    this.syncFeatureFlags();
-  }
-
-  updateBranding(branding: Partial<TenantProductConfig['branding']>): void {
-    this._config.update(config => ({ ...config, branding: { ...config.branding, ...branding } }));
-    this.persist();
-  }
-
-  toggleDeploymentTarget(target: TenantProductConfig['deploymentTargets'][number]): void {
-    this._config.update(config => ({
-      ...config,
-      deploymentTargets: config.deploymentTargets.includes(target)
-        ? config.deploymentTargets.filter(item => item !== target)
-        : [...config.deploymentTargets, target]
-    }));
-    this.persist();
-  }
-
-  reset(): void {
-    this._config.set(structuredClone(defaultTenantProductConfig));
-    this.syncFeatureFlags();
-  }
-
-  private modulePrice(moduleId: ProductModuleId): number | undefined {
-    // Kept local so the price calculation stays independent from UI concerns.
-    return (awaitableModulePrice[moduleId]);
-  }
-
-  private syncFeatureFlags(): void {
-    this.featureFlags.updateFlags(featureFlagsForModules(this._config().enabledModules));
-    this.persist();
-  }
-
-  private load(): TenantProductConfig {
-    if (!this.canPersist) return structuredClone(defaultTenantProductConfig);
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return structuredClone(defaultTenantProductConfig);
-
+  async initialize(staffTenantId?: string | null): Promise<void> {
+    if (!this.client || typeof window === "undefined") return;
+    this.error.set(null);
     try {
-      const saved = JSON.parse(raw) as Partial<TenantProductConfig>;
-      return {
-        ...structuredClone(defaultTenantProductConfig),
-        ...saved,
-        branding: { ...defaultTenantProductConfig.branding, ...saved.branding },
-        enabledModules: saved.enabledModules ?? [...defaultTenantProductConfig.enabledModules],
-        deploymentTargets: saved.deploymentTargets ?? [...defaultTenantProductConfig.deploymentTargets]
-      };
-    } catch {
-      localStorage.removeItem(STORAGE_KEY);
-      return structuredClone(defaultTenantProductConfig);
+      const explicit =
+        window.location.pathname.startsWith("/operator") ||
+        window.location.pathname === "/agencias"
+          ? null
+          : new URLSearchParams(window.location.search).get("agencia");
+      let slug = explicit;
+      if (!slug && staffTenantId) {
+        const { data, error } = await this.client
+          .from("tenants")
+          .select("slug")
+          .eq("id", staffTenantId)
+          .single();
+        if (error) throw error;
+        slug = data.slug;
+      }
+      if (!slug) {
+        try {
+          slug = sessionStorage.getItem("viajes:agency");
+        } catch {
+          /* Optional browser preference. */
+        }
+      }
+      slug ||= getSupabaseRuntimeConfig().tenantSlug || "viajes-cuba-demo";
+      const { data, error } = await this.client.rpc("public_agency", {
+        p_slug: slug,
+      });
+      if (error) throw error;
+      if (!data) throw new Error("La agencia no existe. Revisa el enlace.");
+      this.applyAgency(data as Agency);
+      try {
+        sessionStorage.setItem("viajes:agency", slug);
+      } catch {
+        /* Optional browser preference. */
+      }
+    } catch (error) {
+      this.error.set(
+        error instanceof Error
+          ? error.message
+          : "No se pudo cargar la agencia.",
+      );
+      this.agency.set(null);
+      this.state.update((config) => ({
+        ...config,
+        tenantId: "",
+        enabledModules: [],
+      }));
+      this.syncFlags();
     }
   }
 
-  private persist(): void {
-    if (this.canPersist) localStorage.setItem(STORAGE_KEY, JSON.stringify(this._config()));
+  applyAgency(agency: Agency): void {
+    this.agency.set(agency);
+    this.state.set({
+      tenantId: agency.id,
+      planId: agency.planId,
+      enabledModules: agency.modules,
+      deploymentTargets: ["web"],
+      branding: agency.branding,
+    });
+    this.syncFlags();
+    if (typeof document !== "undefined") {
+      document.title = agency.name;
+      document.documentElement.style.setProperty(
+        "--ion-color-primary",
+        agency.branding.primaryColor,
+      );
+    }
+  }
+
+  applyPlan(planId: CommercialPlanId): void {
+    if (this.connected) return;
+    const plan = commercialPlans.find((item) => item.id === planId);
+    if (plan) {
+      this.state.update((config) => ({
+        ...config,
+        planId,
+        enabledModules: [...plan.includedModules],
+      }));
+      this.syncFlags();
+    }
+  }
+  toggleModule(moduleId: ProductModuleId): void {
+    if (this.connected || this.activePlan().includedModules.includes(moduleId))
+      return;
+    this.state.update((config) => ({
+      ...config,
+      enabledModules: config.enabledModules.includes(moduleId)
+        ? config.enabledModules.filter((id) => id !== moduleId)
+        : [...config.enabledModules, moduleId],
+    }));
+    this.syncFlags();
+  }
+  updateBranding(branding: Partial<TenantProductConfig["branding"]>): void {
+    if (!this.connected)
+      this.state.update((config) => ({
+        ...config,
+        branding: { ...config.branding, ...branding },
+      }));
+  }
+  toggleDeploymentTarget(
+    _target: TenantProductConfig["deploymentTargets"][number],
+  ): void {
+    /* Web is the currently deployed channel. */
+  }
+  reset(): void {
+    if (!this.connected) {
+      this.state.set(structuredClone(defaultTenantProductConfig));
+      this.syncFlags();
+    }
+  }
+  private syncFlags(): void {
+    this.featureFlags.updateFlags(
+      featureFlagsForModules(this.state().enabledModules),
+    );
   }
 }
-
-const awaitableModulePrice: Record<ProductModuleId, number> = {
-  catalog: 0, booking: 0, experiences: 39, transport: 39, 'traveler-tools': 29,
-  'operator-suite': 49, localization: 29, 'content-seo': 29, integrations: 59,
-  analytics: 79, loyalty: 39
-};
