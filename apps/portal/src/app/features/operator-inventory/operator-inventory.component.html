@@ -300,6 +300,12 @@
         Últimas 100 imágenes subidas al VPS. Puedes eliminar imágenes que no
         estén en ninguna ficha.
       </p>
+      @if (mediaStatus() === "loading") {
+        <p role="status">Cargando imágenes…</p>
+      } @else if (mediaStatus() === "error") {
+        <p role="alert">No se pudo comprobar la biblioteca de imágenes.</p>
+        <button class="secondary" (click)="loadMedia()">Reintentar</button>
+      }
       @for (item of media(); track item.path) {
         <div class="row">
           <img
@@ -312,20 +318,28 @@
             <small>{{ item.name }}</small>
             <p>
               {{
-                item.used ? "En uso en el catálogo" : "Sin usar en una ficha"
+                item.used
+                  ? "En uso en el catálogo"
+                  : item.verified
+                    ? "Comprueba el uso antes de eliminar"
+                    : "Uso sin verificar"
               }}
             </p>
           </div>
           <button
             class="secondary"
-            [disabled]="busy() || item.used"
+            [disabled]="
+              busy() || mediaStatus() !== 'ready' || !item.verified || item.used
+            "
             (click)="removeMedia.set(item)"
           >
             Eliminar imagen
           </button>
         </div>
       } @empty {
-        <p>Aún no has subido imágenes al servidor.</p>
+        @if (mediaStatus() === "ready") {
+          <p>Aún no has subido imágenes al servidor.</p>
+        }
       }
       @if (removeMedia(); as item) {
         <div class="notice">

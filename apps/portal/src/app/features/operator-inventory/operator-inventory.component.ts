@@ -2,6 +2,7 @@ import { TravelImageDirective } from "../../shared/travel-image.directive";
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   signal,
 } from "@angular/core";
@@ -14,6 +15,10 @@ import {
   CatalogService,
   ListingRecord,
 } from "../../core/services/catalog.service";
+import {
+  isManagedPhotoPath,
+  listingMediaPath,
+} from "../../core/utils/agency-media";
 import { productError } from "../../core/utils/product-error";
 
 const emptyListing = (): Partial<ListingRecord> => ({
@@ -44,7 +49,6 @@ interface Media {
   name: string;
   path: string;
   url: string;
-  used: boolean;
 }
 @Component({
   selector: "viajes-operator-inventory",
@@ -63,7 +67,23 @@ export class OperatorInventoryComponent {
   protected readonly message = signal<string | null>(null);
   protected readonly editing = signal(false);
   protected readonly blocks = signal<Block[]>([]);
-  protected readonly media = signal<Media[]>([]);
+  private readonly mediaFiles = signal<Media[]>([]);
+  protected readonly mediaStatus = signal<"loading" | "ready" | "error">(
+    "loading",
+  );
+  protected readonly media = computed(() => {
+    const linked = new Set(
+      this.catalog
+        .records()
+        .map(({ image_url }) => listingMediaPath(image_url)),
+    );
+    const checking = this.catalog.loading() || !!this.catalog.error();
+    return this.mediaFiles().map((file) => ({
+      ...file,
+      used: linked.has(file.path),
+      verified: !checking && isManagedPhotoPath(file.path),
+    }));
+  });
   protected readonly removeMedia = signal<Media | null>(null);
   protected draft = emptyListing();
   protected amenities = "";
@@ -72,7 +92,7 @@ export class OperatorInventoryComponent {
   protected blockStart = "";
   protected blockEnd = "";
   protected blockReason = "";
-  constructor() {
+  ionViewWillEnter(): void {
     void this.loadBlocks();
     void this.loadMedia();
   }
@@ -151,8 +171,9 @@ export class OperatorInventoryComponent {
     }, "Imagen subida al servidor. Guarda la ficha para publicarla.");
     input.value = "";
   }
-  private async loadMedia(): Promise<void> {
+  protected async loadMedia(): Promise<void> {
     const prefix = this.product.config().tenantId;
+    this.mediaStatus.set("loading");
     const { data, error } = await this.client!.storage.from(
       "agency-media",
     ).list(prefix, {
@@ -160,10 +181,11 @@ export class OperatorInventoryComponent {
       sortBy: { column: "created_at", order: "desc" },
     });
     if (error) {
-      this.error.set(productError(error));
+      this.mediaFiles.set([]);
+      this.mediaStatus.set("error");
       return;
     }
-    this.media.set(
+    this.mediaFiles.set(
       data
         .filter((item) => item.id)
         .map((item) => {
@@ -171,25 +193,38 @@ export class OperatorInventoryComponent {
             url =
               this.client!.storage.from("agency-media").getPublicUrl(path).data
                 .publicUrl;
-          const pathname = new URL(url).pathname;
-          return {
-            name: item.name,
-            path,
-            url,
-            used: this.catalog
-              .records()
-              .some(
-                (listing) =>
-                  new URL(listing.image_url, window.location.origin)
-                    .pathname === pathname,
-              ),
-          };
+          return { name: item.name, path, url };
         }),
     );
+    this.mediaStatus.set("ready");
   }
   protected async deleteMedia(item: Media): Promise<void> {
     await this.action(async () => {
-      if (item.used) throw new Error("image_in_use");
+      const tenant = this.product.agency()?.id;
+      if (
+        !tenant ||
+        !isManagedPhotoPath(item.path) ||
+        !item.path.startsWith(tenant + "/")
+      )
+        throw new Error("media_check_failed");
+      if (
+        this.editing() &&
+        listingMediaPath(this.draft.image_url) === item.path
+      )
+        throw new Error("image_in_use");
+      // Check the saved catalog at the API before removing the file. Local catalog
+      // results may be incomplete or stale, especially when two staff share it.
+      const check = await this.client!.from("listings")
+        .select("id")
+        .eq("tenant_id", tenant)
+        .like("image_url", "%/object/public/agency-media/" + item.path + "%")
+        .limit(1);
+      if (check.error) throw new Error("media_check_failed");
+      if (check.data.length) {
+        this.removeMedia.set(null);
+        await this.catalog.load();
+        throw new Error("image_in_use");
+      }
       const { error } = await this.client!.storage.from("agency-media").remove([
         item.path,
       ]);
