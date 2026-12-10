@@ -22,7 +22,7 @@ import {
 import { ListingCategory } from "@viajes/domain";
 import { CatalogService } from "../../core/services/catalog.service";
 import { TravelStore } from "../../core/services/travel-store.service";
-import { accommodationDate, count, readStay, validStayDates } from "../../core/utils/stay-criteria";
+import { accommodationDate, count, readStay, stayRangeLabel, validStayDates } from "../../core/utils/stay-criteria";
 import { matchesCatalogFilter } from "../../core/utils/catalog-filter";
 
 type SearchCategory = ListingCategory | "all";
@@ -52,6 +52,7 @@ const categoryLabels: Record<SearchCategory, string> = {
 })
 export class SearchComponent {
   protected readonly showStayFields = signal(false);
+  protected readonly stayLabel = computed(() => stayRangeLabel(this.checkIn(), this.checkOut()));
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   protected readonly travelStore = inject(TravelStore);

@@ -27,7 +27,7 @@
           <button class="stay-toggle" type="button" [attr.aria-expanded]="showStayFields()" [attr.aria-controls]="'stay-fields-' + (catalogType || 'lodging')"  (click)="showStayFields.set(!showStayFields())">
             <span>Fechas y viajeros
               @if (checkIn() || checkOut()) {
-                <small>{{ checkIn() || 'Sin entrada' }} → {{ checkOut() || 'Sin salida' }}</small>
+                <small>{{ stayLabel() }}</small>
               }
             </span><strong>{{ guests() }} {{ guests() === 1 ? 'huésped' : 'huéspedes' }} <span aria-hidden="true">{{ showStayFields() ? '−' : '+' }}</span></strong>
           </button>
