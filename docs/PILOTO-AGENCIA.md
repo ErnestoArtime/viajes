@@ -28,3 +28,11 @@ Para la primera agencia, acordar quién mantiene el catálogo, quién responde l
 No activar la recuperación en el portal antes de que GoTrue reciba credenciales SMTP de una cuenta de servicio y pueda entregar desde el dominio remitente. Usar los secretos del VPS (no el repositorio), permitir únicamente las URL de retorno propias y conservar la configuración anterior para rollback.
 
 En ensayo, usar un buzón bajo control del operador y una cuenta ficticia: pedir recuperación, abrir el enlace desde sesión cerrada, cambiar la clave, comprobar la entrada con la nueva clave y que la anterior no sirve. Verificar también el tratamiento de enlaces caducados y el mensaje genérico para cuentas inexistentes. Habilitar `passwordRecovery` en la configuración pública únicamente tras comprobar la entrega y el retorno de extremo a extremo. Las invitaciones y los avisos comerciales son flujos separados; añadir a un agente existente no envía correo.
+
+### Regresión: plazo visible y lectura interrumpida después de guardar
+
+Ejecutar en el piloto aislado con la revisión actual y datos ficticios; no usar operaciones de clientes.
+
+1. Crear una cotización que venza en unos segundos. En **Mis solicitudes**, esperar sin tocar la pantalla: al vencer debe aparecer «Cotización vencida» y quedar deshabilitada «Aceptar cotización». Repetir dejando la pestaña en segundo plano y volviendo después del vencimiento. Con sesiones en distintas zonas, comprobar la misma hora de La Habana. El rechazo de un intento llegado tarde lo decide el servidor.
+2. Tras un cobro manual ficticio o una confirmación, interrumpir únicamente el primer **GET** de la lista después de que el servidor haya confirmado el cambio. Debe mantenerse el aviso de éxito de la operación, con las últimas filas marcadas como no actualizadas y las acciones bloqueadas. **Reintentar consulta** debe leer, no volver a ejecutar la operación; después, verificar en el detalle un solo cambio registrado.
+3. Abrir un voucher confirmado y cancelar la reserva desde otra sesión sintética. Tras actualizar, la vista del voucher debe cerrarse; si falló la actualización, no debe permitir nuevas descargas hasta verificar el estado. Un archivo descargado anteriormente sigue siendo una copia histórica.
