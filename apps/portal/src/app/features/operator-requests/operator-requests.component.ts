@@ -17,6 +17,7 @@ import {
   requestStatusLabels,
 } from "../../core/services/operator-requests.repository";
 import { arrivalReference, bookingLedger } from "../../core/utils/booking-ledger";
+import { quoteDeadline, quoteDeadlineFromHavanaInput } from "../../core/utils/operation-window";
 import { canCompleteStay } from "../../core/utils/stay-completion";
 import { productError } from "../../core/utils/product-error";
 import { csvCell, downloadFile, escapeHtml } from "../../core/utils/download";
@@ -54,6 +55,7 @@ export class OperatorRequestsComponent {
   protected quoteAmount = 0;
   protected quoteCurrency: "USD" | "CUP" | "EUR" = "USD";
   protected quoteExpires = "";
+  protected readonly quoteDeadline = quoteDeadline;
   protected quoteConditions = "";
   protected quoteDeposit = 0;
   protected quoteCommission = 0;
@@ -128,13 +130,13 @@ export class OperatorRequestsComponent {
     this.error.set(null);
   }
   protected async createQuote(request: OperatorQuoteRequest): Promise<void> {
-    const expires = new Date(this.quoteExpires);
-    if (
-      !Number.isFinite(expires.getTime()) ||
-      expires <= new Date() ||
-      this.quoteAmount <= 0
-    ) {
-      this.error.set("Indica un importe positivo y una vigencia futura.");
+    const expires = quoteDeadlineFromHavanaInput(this.quoteExpires);
+    if (!expires || expires <= new Date()) {
+      this.error.set("Indica una fecha y hora futura válida en La Habana. Si coincide con un cambio de hora, selecciona otra.");
+      return;
+    }
+    if (!Number.isFinite(this.quoteAmount) || this.quoteAmount <= 0) {
+      this.error.set("Indica un importe positivo.");
       return;
     }
     await this.action(async () => {

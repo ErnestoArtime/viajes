@@ -32,6 +32,29 @@ async function main() {
     const rpc = (id,q,args) => actor(id,c=>c.query(q,args).then(r=>r.rows));
     const avail=() => actor(null,c=>c.query('select * from public.search_availability($1,current_date+30,current_date+32,1,1)',[a]).then(r=>r.rows.map(x=>x.search_availability)),'anon');
     assert.ok((await avail()).includes(l));
+
+    // Real inventory RPC, the same one used by Gestionar disponibilidad in the portal.
+    const [{start_on, end_on}] = (await admin.query(
+      'select (current_date+30)::text as start_on, (current_date+32)::text as end_on')).rows;
+    const blockArgs = [l, start_on, end_on, 'Cierre sintético ' + l];
+    const setBlock = (id, p, blockId = null, remove = false) => rpc(id,
+      'select public.set_availability_block($1,$2,$3,$4,$5,$6)', [...p, blockId, remove]);
+    const blocks = (id) => rpc(id,
+      'select id from public.availability_blocks where listing_id=$1 and reason=$2',
+      [l, blockArgs[3]]);
+    await assert.rejects(setBlock(op2, blockArgs), (error) => !['42883','42P01','42703'].includes(error.code));
+    assert.ok((await avail()).includes(l), 'A rejected foreign block must not affect inventory');
+    await setBlock(op, blockArgs);
+    const [{id: blockId}] = await blocks(op);
+    assert.ok(blockId, 'The operator must be able to recover the saved block');
+    assert.deepEqual(await blocks(op2), [], 'Another agency must not see the block');
+    assert.ok(!(await avail()).includes(l), 'A blocked stay must disappear from public availability');
+    await assert.rejects(setBlock(op2, blockArgs, blockId, true),
+      (error) => !['42883','42P01','42703'].includes(error.code));
+    assert.ok(!(await avail()).includes(l), 'Another agency must not be able to reopen blocked dates');
+    await setBlock(op, blockArgs, blockId, true);
+    assert.deepEqual(await blocks(op), [], 'The operator must be able to remove the block');
+    assert.ok((await avail()).includes(l), 'Removing the block must reopen dates');
     const key=randomUUID();
     const req = async (user,k) => (await rpc(user,"select * from public.create_quote_request(current_date+30,current_date+32,1,0,1,'Persona Prueba','test@example.invalid',null,null,$1,$2::jsonb)",[k,JSON.stringify([{listing_id:l,quantity:1}])]))[0];
     const [r1,retry] = await Promise.all([req(t1,key),req(t1,key)]);
@@ -61,7 +84,7 @@ async function main() {
     await admin.query("update public.quote_requests set check_in=current_date-4,check_out=current_date-2 where id=$1",[won.id]);
     await transition(op,won,'completed');
     assert.equal((await lookup(traveler))[0].status,'completed');
-    console.log('PASS: signup profile, available inventory, duplicate submit, quote, expiration, accept, parallel last-room confirmation, agency isolation, voucher data, completion date and final status.');
+    console.log('PASS: signup profile, available inventory, block/reopen, duplicate submit, quote, expiration, accept, parallel last-room confirmation, agency isolation, voucher data, completion date and final status.');
   } finally {await admin.end();}
 }
 main().catch(e=>{ console.error(e.message); process.exitCode=1; });
