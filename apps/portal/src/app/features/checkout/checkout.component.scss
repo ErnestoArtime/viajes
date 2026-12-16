@@ -171,3 +171,9 @@ aside h2 {
 .date-notice { color: var(--color-muted); font-size: var(--text-sm); margin: 0; }
 .summary-item { display: grid; gap: var(--space-xs); }
 @media (max-width: 32rem) { .grid { grid-template-columns: minmax(0, 1fr); } }
+
+.form legend { color: var(--color-ink); font-weight: 700; margin-block-end: var(--space-sm); }
+.layout aside { border-block-start: 3px solid var(--color-accent); }
+.apply-stay::part(native) { white-space: normal; }
+.confirmation { padding: var(--space-lg); border-radius: var(--radius-card); border-inline-start: 4px solid var(--color-accent); background: var(--color-accent-soft); }
+.confirmation strong, .summary-item span { overflow-wrap: anywhere; }

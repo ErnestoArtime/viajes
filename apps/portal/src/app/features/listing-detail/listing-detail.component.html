@@ -134,10 +134,14 @@
         </article>
       </div>
     </main>
+  } @else if (catalog.loading()) {
+    <main class="shell missing"><p role="status">Cargando alojamiento…</p></main>
+  } @else if (catalog.error()) {
+    <main class="shell missing"><h1>No pudimos cargar la oferta.</h1><ion-button (click)="catalog.load()">Reintentar</ion-button></main>
   } @else {
     <main class="shell missing">
       <h1>Esta oferta no está disponible.</h1>
-      <ion-button routerLink="/buscar">Volver al catálogo</ion-button>
+      <ion-button routerLink="/buscar" [queryParams]="catalogQuery()" queryParamsHandling="replace">Volver al catálogo</ion-button>
     </main>
   }
 </ion-content>

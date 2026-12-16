@@ -1,3 +1,4 @@
+import { AuthService } from "../../core/services/auth.service";
 import { TravelImageDirective } from "../../shared/travel-image.directive";
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { RouterLink } from "@angular/router";
@@ -24,6 +25,7 @@ export class TripsComponent {
     group: "grupo",
     vehicle: "vehículo",
   };
+  protected readonly auth = inject(AuthService);
   protected readonly travelStore = inject(TravelStore);
   constructor() {
     addIcons({ calendarOutline, heartOutline, trashOutline });

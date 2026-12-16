@@ -14,7 +14,7 @@
           Explora el catálogo de tu agencia y solicita disponibilidad para tus
           fechas.
         </p>
-        <div class="search-box" role="search" aria-label="Filtrar alojamientos">
+        <div class="search-box" role="search" aria-label="Filtrar el catálogo">
           <label class="destination-field"
             ><span>Destino</span
             ><span class="input-row"
@@ -110,7 +110,12 @@
           </div>
         }
       </div>
-      <div class="results">
+      <div class="results" [attr.aria-busy]="catalog.loading() || checkingAvailability()">
+        @if (catalog.loading() || checkingAvailability()) {
+          <div class="empty" role="status"><strong>{{ catalog.loading() ? "Cargando catálogo…" : "Comprobando disponibilidad…" }}</strong><span>Te mostraremos las opciones cuando termine la consulta.</span></div>
+        } @else if (catalog.error() || availabilityError()) {
+          <div class="empty"><strong role="alert">{{ catalog.error() || availabilityError() }}</strong><ion-button fill="outline" (click)="retryResults()">Reintentar</ion-button></div>
+        } @else {
         @for (listing of listings(); track listing.id) {
           <article>
             <a
@@ -195,6 +200,7 @@
               >
             }
           </div>
+        }
         }
       </div>
     </section>

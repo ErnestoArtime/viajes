@@ -62,7 +62,7 @@ export class ListingDetailComponent {
   private readonly params = toSignal(this.route.paramMap, {
     initialValue: this.route.snapshot.paramMap,
   });
-  private readonly catalog = inject(CatalogService);
+  protected readonly catalog = inject(CatalogService);
   protected readonly product = inject(TenantProductService);
   protected readonly priceUnits = {
     night: "noche",

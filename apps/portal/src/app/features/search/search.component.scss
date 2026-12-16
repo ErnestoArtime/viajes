@@ -313,3 +313,9 @@
 }
 
 .stay-toggle small {display:block;color:var(--color-muted);font:400 .8rem/1.5 var(--font-body);font-variant-numeric:tabular-nums}
+
+.search-hero { background: linear-gradient(135deg, var(--color-accent-soft), var(--color-surface) 78%); }
+.results article { border-block-start: 3px solid var(--color-accent); }
+.title-row, .title-row a, .footer div { min-width: 0; overflow-wrap: anywhere; }
+.stay-toggle:focus-visible, .filters button:focus-visible, .reset-button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+@media (max-width: 40rem) { .stay-toggle strong { text-align: end; } }
