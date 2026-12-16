@@ -65,6 +65,11 @@ export class SearchComponent {
       : this.catalogType === "transport"
         ? "Traslados en Cuba"
         : "Alojamientos en Cuba";
+  private readonly availabilityRefresh = signal(0);
+  protected retryResults(): void {
+    if (this.catalog.error()) void this.catalog.load();
+    this.availabilityRefresh.update(value => value + 1);
+  }
   protected readonly availabilityIds = signal<Set<string> | null>(null);
   protected readonly checkingAvailability = signal(false);
   protected readonly availabilityError = signal<string | null>(null);
@@ -156,6 +161,7 @@ export class SearchComponent {
       star,
     });
     effect((onCleanup) => {
+      this.availabilityRefresh();
       const start = this.checkIn(),
         end = this.checkOut(),
         guests = this.guests(),

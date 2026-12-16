@@ -73,7 +73,12 @@
           <ion-icon name="arrow-forward-outline" slot="end"></ion-icon
         ></ion-button>
       </div>
-      <div class="listing-grid">
+      <div class="listing-grid" [attr.aria-busy]="catalog.loading()">
+        @if (catalog.loading()) {
+          <div class="catalog-empty" role="status">Cargando alojamientos…</div>
+        } @else if (catalog.error()) {
+          <div class="catalog-empty"><p role="alert">{{ catalog.error() }}</p><ion-button fill="outline" (click)="catalog.load()">Reintentar</ion-button></div>
+        } @else {
         @for (listing of listings(); track listing.id) {
           <article class="listing-card">
             <a
@@ -123,6 +128,7 @@
               >
             }
           </div>
+        }
         }
       </div>
     </section>

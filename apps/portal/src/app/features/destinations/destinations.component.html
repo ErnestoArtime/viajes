@@ -14,10 +14,10 @@
           ><img
             viajesImage
             [src]="destination.image"
-            [alt]="destination.name"
+            alt="" loading="lazy" decoding="async"
           />
           <div>
-            <span>Descubrir</span>
+            <span>Explorar alojamiento <b aria-hidden="true">→</b></span>
             <h2>{{ destination.name }}</h2>
             <p>{{ destination.description }}</p>
           </div></a

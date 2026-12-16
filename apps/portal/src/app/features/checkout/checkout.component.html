@@ -41,7 +41,8 @@
       </header>
       <div class="layout">
         <section class="form" aria-label="Datos de la solicitud">
-          <fieldset [disabled]="retryOriginal()">
+          <fieldset [disabled]="retryOriginal() || submitting()">
+          <legend>Estancia y contacto</legend>
           <div class="grid">
             <label
               >Entrada<input
@@ -75,17 +76,17 @@
           @if (!validDates()) { <p class="date-notice">Indica una entrada desde hoy y una salida posterior (hasta 366 noches).</p> }
           @if (stayConflict()) {
             <p class="notice" role="status">Las opciones tienen fechas, ocupación o cantidades distintas. Puedes aplicar estos datos a todos los alojamientos o volver a tus opciones.</p>
-            <ion-button fill="outline" [disabled]="!validDates()" (click)="applyStay()">Aplicar estos datos a todos los alojamientos</ion-button>
+            <ion-button class="apply-stay" fill="outline" [disabled]="!validDates()" (click)="applyStay()">Aplicar estos datos a todos los alojamientos</ion-button>
           }
           <label
-            >Nombre y apellidos<input
+            >Nombre y apellidos<input required
               [ngModel]="contactName()"
               (ngModelChange)="contactName.set($event)"
               autocomplete="name"
               placeholder="Tu nombre"
           /></label>
           <label
-            >Correo de contacto<input
+            >Correo de contacto<input required
               [ngModel]="contactEmail()"
               (ngModelChange)="contactEmail.set($event)"
               autocomplete="email"

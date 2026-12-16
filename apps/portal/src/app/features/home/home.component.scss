@@ -282,3 +282,9 @@
  .coast-search label span{font-size:.63rem}
  .coast-search input{font-size:1rem}
 }
+
+.coast-search button:focus-visible, .coast-discover a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+@media (max-width: 23rem) {
+  .coast-search { grid-template-columns: minmax(0, 1fr) 4.5rem; }
+  .coast-search button { grid-column: 1 / -1; }
+}

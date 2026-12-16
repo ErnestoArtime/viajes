@@ -15,7 +15,7 @@
       <section>
         <div class="section-title">
           <h2>Opciones de la solicitud</h2>
-          <span>{{ travelStore.cartCount() }} unidades</span>
+          <span>{{ travelStore.cartCount() }} {{ travelStore.cartCount() === 1 ? "unidad" : "unidades" }}</span>
         </div>
         @for (item of travelStore.cart(); track item.listingId) {
           <article class="cart-item">
@@ -66,8 +66,9 @@
                 ? "Tus opciones de alojamiento tienen datos distintos. Puedes unificarlos al revisar."
                 : "La agencia confirmará disponibilidad y precio final." }}</span>
             </div>
+            @if (!auth.isAuthenticated()) { <p class="login-note">Inicia sesión para revisar y enviar tu solicitud. Tus opciones se mantienen en este navegador.</p> }
             <ion-button routerLink="/checkout" color="secondary"
-              >Revisar solicitud</ion-button
+              >{{ auth.isAuthenticated() ? "Revisar solicitud" : "Entrar para continuar" }}</ion-button
             >
           </footer>
         }
