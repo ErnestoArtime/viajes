@@ -3,7 +3,7 @@
 Dos comprobaciones distintas:
 
 - La acción **Checkout date guard** arranca PostgreSQL 17 vacío, aplica la migración de fecha de salida a una tabla mínima y verifica también su reversión. No requiere datos ni credenciales de la agencia.
-- **verify.cjs** recorre los contratos que consume el portal sobre una copia **solo de estructura** del backend piloto: alta, catálogo, solicitudes concurrentes e idempotencia, cotización, vencimiento, aceptación, disputa de la última unidad, visibilidad de otra agencia y datos del voucher. Registro de una cuenta en GoTrue, firma JWT, envío de mensajes, cobros y periféricos no están simulados por esta prueba. El script no contiene ninguna identidad real.
+- **verify.cjs** recorre los contratos que consume el portal sobre una copia **solo de estructura** del backend piloto: alta, catálogo, bloquear y reabrir fechas (incluye separación por agencia), solicitudes concurrentes e idempotencia, cotización, vencimiento, aceptación, disputa de la última unidad, visibilidad de otra agencia y datos del voucher. Registro de una cuenta en GoTrue, firma JWT, envío de mensajes, cobros y periféricos no están simulados por esta prueba. El script no contiene ninguna identidad real.
 
 ## Ejecutar el ensayo de integración
 
