@@ -1,6 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  HostListener,
   computed,
   inject,
   signal,
@@ -17,6 +19,7 @@ import {
   requestStatusLabels,
 } from "../../core/services/operator-requests.repository";
 import { arrivalReference, bookingLedger } from "../../core/utils/booking-ledger";
+import { nextQuoteDelay, quoteIsExpired } from "../../core/utils/quote-clock";
 import { quoteDeadline, quoteDeadlineFromHavanaInput } from "../../core/utils/operation-window";
 import { canCompleteStay } from "../../core/utils/stay-completion";
 import { productError } from "../../core/utils/product-error";
@@ -36,6 +39,12 @@ export class OperatorRequestsComponent {
   private readonly route = inject(ActivatedRoute);
   protected readonly traveler = Boolean(this.route.snapshot.data["traveler"]);
   private loadRevision = 0;
+  private loadedCriteria: string | null = null;
+  private visible = false;
+  private expiryTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly currentTime = signal(Date.now());
+  protected readonly readError = signal<string | null>(null);
+  protected readonly rowsBlocked = computed(() => this.loading() || Boolean(this.readError()));
   private lastReference: string | null = null;
   protected readonly requests = signal<OperatorQuoteRequest[]>([]);
   protected readonly loading = signal(false);
@@ -65,13 +74,24 @@ export class OperatorRequestsComponent {
   protected paymentReference = "";
   protected readonly cancelId = signal<string | null>(null);
   protected cancelReason = "";
-  protected readonly selectedVoucher = signal<OperatorQuoteRequest | null>(
-    null,
-  );
+  private readonly voucherId = signal<string | null>(null);
+  protected readonly selectedVoucher = computed(() => {
+    if (this.rowsBlocked()) return null;
+    const row = this.requests().find((request) => request.id === this.voucherId());
+    return row && ["confirmed", "completed"].includes(row.status) ? row : null;
+  });
+  protected closeVoucher(): void {
+    this.voucherId.set(null);
+  }
   protected readonly advanced = computed(() =>
     this.product.config().enabledModules.includes("analytics"),
   );
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.ionViewWillLeave());
+  }
   ionViewWillEnter(): void {
+    this.visible = true;
+    this.syncQuoteClock();
     const reference = this.traveler ? "" : arrivalReference(this.route.snapshot.queryParamMap.get("ref"));
     if (reference !== this.lastReference || (reference && reference !== this.search)) {
       this.search = reference;
@@ -81,24 +101,56 @@ export class OperatorRequestsComponent {
     }
     void this.load();
   }
+  ionViewWillLeave(): void {
+    this.visible = false;
+    clearTimeout(this.expiryTimer);
+    this.closeVoucher();
+  }
+  @HostListener("document:visibilitychange")
+  protected onVisibilityChange(): void {
+    this.syncQuoteClock();
+  }
+  private syncQuoteClock(): void {
+    clearTimeout(this.expiryTimer);
+    if (!this.visible || document.hidden) return;
+    const now = Date.now();
+    this.currentTime.set(now);
+    const delay = nextQuoteDelay(this.requests(), now);
+    if (delay !== null) this.expiryTimer = setTimeout(() => this.syncQuoteClock(), delay);
+  }
   protected async load(reset = false): Promise<void> {
     const revision = ++this.loadRevision;
     if (reset) this.page.set(0);
     this.loading.set(true);
-    this.error.set(null);
-    this.requests.set([]);
+    if (!this.busy()) this.error.set(null);
+    const page = this.page();
+    const status = this.status;
+    const search = this.search;
+    const criteria = JSON.stringify([page, status, search]);
+    // Only retain rows for this same page and filter; never relabel another result set.
+    if (this.loadedCriteria !== criteria) {
+      this.loadedCriteria = null;
+      this.requests.set([]);
+      this.total.set(0);
+      this.syncQuoteClock();
+      this.closeVoucher();
+      this.quoteRequestId.set(null);
+      this.paymentId.set(null);
+      this.cancelId.set(null);
+    }
     try {
-      const result = await this.repository.list(
-        this.traveler,
-        this.page(),
-        this.status,
-        this.search,
-      );
+      const result = await this.repository.list(this.traveler, page, status, search);
       if (revision !== this.loadRevision) return;
       this.requests.set(result.items);
       this.total.set(result.count);
+      this.loadedCriteria = criteria;
+      this.readError.set(null);
+      if (!result.items.some((request) =>
+        request.id === this.voucherId() && ["confirmed", "completed"].includes(request.status)
+      )) this.closeVoucher();
+      this.syncQuoteClock();
     } catch (error) {
-      if (revision === this.loadRevision) this.error.set(productError(error));
+      if (revision === this.loadRevision) this.readError.set(productError(error));
     } finally {
       if (revision === this.loadRevision) this.loading.set(false);
     }
@@ -113,8 +165,17 @@ export class OperatorRequestsComponent {
     status: QuoteRequestStatus,
     note?: string,
   ): Promise<void> {
+    if (status === "accepted" && quoteIsExpired(request.quote?.expires_at, Date.now())) {
+      this.syncQuoteClock();
+      return;
+    }
     await this.action(async () => {
-      await this.repository.transition(request.id, status, note);
+      try {
+        await this.repository.transition(request.id, status, note);
+      } catch (error) {
+        if (status === "accepted") await this.load();
+        throw error;
+      }
       this.cancelId.set(null);
       await this.load();
     }, "Estado actualizado.");
@@ -153,7 +214,7 @@ export class OperatorRequestsComponent {
     }, "Cotización disponible en Mis solicitudes del viajero.");
   }
   protected expired(request: OperatorQuoteRequest): boolean {
-    return !request.quote || new Date(request.quote.expires_at) <= new Date();
+    return quoteIsExpired(request.quote?.expires_at, this.currentTime());
   }
   protected paid(request: OperatorQuoteRequest): number {
     return bookingLedger(request.quote?.amount ?? 0, request.payments).paid;
@@ -180,7 +241,7 @@ export class OperatorRequestsComponent {
     }, "Cobro manual registrado.");
   }
   protected voucher(request: OperatorQuoteRequest): void {
-    this.selectedVoucher.set(request);
+    if (!this.rowsBlocked()) this.voucherId.set(request.id);
   }
   protected async reopen(request: OperatorQuoteRequest): Promise<void> {
     await this.action(async () => {
@@ -188,7 +249,9 @@ export class OperatorRequestsComponent {
       await this.load();
     }, "La cotización anterior se ha archivado. Puedes preparar una nueva.");
   }
-  protected downloadVoucher(request: OperatorQuoteRequest): void {
+  protected downloadVoucher(): void {
+    const request = this.selectedVoucher();
+    if (!request) return;
     const e = escapeHtml;
     const content = `<!doctype html><html lang="es"><meta charset="utf-8"><title>Voucher ${e(request.reference)}</title><style>body{font:16px/1.6 sans-serif;max-width:750px;margin:50px auto;padding:24px;color:#143b40}h1{border-bottom:2px solid;padding-bottom:18px}table{width:100%;border-collapse:collapse}td{padding:12px;border-bottom:1px solid #ddd}pre{white-space:pre-wrap;font:inherit}</style><h1>${e(request.agencyName)} · Voucher</h1><h2>${e(request.reference)}</h2><p>Estado: ${e(requestStatusLabels[request.status])}</p><p>Viajero: ${e(request.contactName)}<br>Entrada: ${e(request.checkIn)} · Salida: ${e(request.checkOut)}<br>${request.adults + request.children} viajeros</p><table>${request.items.map((item) => `<tr><td>${e(item.listing_name || item.listing_id)}</td><td>${item.quantity} unidades</td></tr>`).join("")}</table><h3>Total acordado: ${e(request.quote?.amount)} ${e(request.quote?.currency)}</h3><p>Cobros registrados al emitir: ${this.paid(request)} ${e(request.quote?.currency)}</p><pre>${e(request.quote?.conditions || "")}</pre><p>Contacto agencia: ${e(request.agencyEmail)} ${e(request.agencyPhone)}</p><small>Emitido ${e(new Date().toISOString())}. Verifica el estado actualizado con la agencia. Este voucher no es una factura fiscal ni un comprobante de pago bancario.</small></html>`;
     downloadFile(
@@ -232,7 +295,7 @@ export class OperatorRequestsComponent {
     work: () => Promise<void>,
     success: string,
   ): Promise<void> {
-    if (this.busy()) return;
+    if (this.busy() || this.rowsBlocked()) return;
     this.busy.set(true);
     this.error.set(null);
     this.message.set(null);

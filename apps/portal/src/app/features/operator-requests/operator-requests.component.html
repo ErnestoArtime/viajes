@@ -35,6 +35,17 @@
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     }
+    @if (readError()) {
+      <div class="notice" role="status">
+        <p>No se pudo actualizar la lista. {{ readError() }}</p>
+        @if (requests().length) {
+          <p>Estos son los últimos datos cargados. Actualiza para volver a operar.</p>
+        }
+        <button class="secondary" [disabled]="loading() || busy()" (click)="load()">
+          Reintentar consulta
+        </button>
+      </div>
+    }
     @if (message()) {
       <p class="success" role="status">{{ message() }}</p>
     }
@@ -59,7 +70,7 @@
           <button
             type="button"
             class="secondary"
-            [disabled]="!requests().length"
+            [disabled]="rowsBlocked() || !requests().length"
             (click)="exportPage()"
           >
             Exportar esta página
@@ -144,6 +155,7 @@
             </div>
           }
         </div>
+        @if (!rowsBlocked()) {
         <div class="actions coast-actions">
           @if (traveler) {
             @if (request.status === "quoted") {
@@ -399,6 +411,7 @@
             </div>
           </form>
         }
+        }
         <details class="coast-history">
           <summary>Historial de actividad</summary>
           @for (event of request.events; track event.id) {
@@ -420,7 +433,7 @@
       </article>
     } @empty {
       <p class="empty">
-        {{ loading() ? "Cargando…" : "No hay solicitudes con estos filtros." }}
+        {{ loading() ? "Cargando…" : readError() ? "Lista no disponible." : "No hay solicitudes con estos filtros." }}
       </p>
     }
     <div class="actions">
@@ -455,8 +468,8 @@
         </p>
         <pre>{{ request.quote?.conditions }}</pre>
         <div class="actions">
-          <button (click)="downloadVoucher(request)">Descargar voucher</button
-          ><button class="secondary" (click)="selectedVoucher.set(null)">
+          <button (click)="downloadVoucher()">Descargar voucher</button
+          ><button class="secondary" (click)="closeVoucher()">
             Cerrar
           </button>
         </div>
