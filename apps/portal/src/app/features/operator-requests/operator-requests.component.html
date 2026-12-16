@@ -1,5 +1,5 @@
 <ion-content
-  ><main class="workspace">
+  ><main class="workspace coast-ops">
     <div class="toolbar">
       <div>
         <span class="kicker">{{
@@ -8,8 +8,8 @@
         <h1>
           {{
             traveler
-              ? "Solicitudes y reservas."
-              : "De la consulta a la reserva."
+              ? "Mis solicitudes y reservas"
+              : "Ventas y reservas"
           }}
         </h1>
       </div>
@@ -21,7 +21,7 @@
         Actualizar
       </button>
     </div>
-    <nav>
+    <nav class="coast-nav" aria-label="Secciones de reservas">
       @if (traveler) {
         <a routerLink="/viajes">Mis guardados</a
         ><a routerLink="/buscar">Explorar</a
@@ -38,7 +38,7 @@
     @if (message()) {
       <p class="success" role="status">{{ message() }}</p>
     }
-    <form class="panel form-grid" (ngSubmit)="load(true)">
+    <form class="panel coast-card form-grid" (ngSubmit)="load(true)">
       <label
         >Estado<select name="status" [(ngModel)]="status">
           <option value="all">Todos</option>
@@ -72,11 +72,11 @@
       Página {{ page() + 1 }}
     </p>
     @for (request of requests(); track request.id) {
-      <article class="panel">
+      <article class="panel coast-card coast-request">
         <div class="toolbar">
           <div>
             <h2>{{ request.reference }}</h2>
-            <span class="badge">{{ statusLabels[request.status] }}</span>
+            <span class="badge" [attr.data-status]="request.status">{{ statusLabels[request.status] }}</span>
           </div>
           <span>{{ request.createdAt | date: "dd/MM/yyyy HH:mm" }}</span>
         </div>
@@ -144,7 +144,7 @@
             </div>
           }
         </div>
-        <div class="actions" style="margin-top: 20px">
+        <div class="actions coast-actions">
           @if (traveler) {
             @if (request.status === "quoted") {
               <button
@@ -399,7 +399,7 @@
             </div>
           </form>
         }
-        <details style="margin-top: 20px">
+        <details class="coast-history">
           <summary>Historial de actividad</summary>
           @for (event of request.events; track event.id) {
             <p>

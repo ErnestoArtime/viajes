@@ -529,3 +529,70 @@ small {
 .panel > h2 {font-family:var(--font-display);font-weight:550;margin-block-end:.8rem}
 .workspace.narrow {max-width:38rem}
 @media(max-width:40rem) {.workspace,.workspace.narrow{padding-top:1.25rem}.toolbar{align-items:flex-start}nav a{white-space:normal}.panel{padding-block:1rem}.actions > *{max-width:100%}}
+
+/* Costa azul: the workbench is quieter than the public storefront; brand tokens stay shared. */
+.coast-ops {
+  .coast-nav {
+    gap: .375rem .75rem;
+    margin-block-end: var(--space-lg);
+    a { display: inline-flex; align-items: center; min-height: 44px; }
+  }
+
+  .coast-card {
+    min-width: 0;
+    padding: clamp(.9rem, 2.25vw, 1.5rem);
+    background: var(--color-surface);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-card);
+    overflow-wrap: anywhere;
+  }
+
+  .coast-card .toolbar { margin-block-end: var(--space-sm); }
+  .coast-metric {
+    color: var(--color-ink-2);
+    text-decoration: none;
+    min-width: 0;
+    display: block;
+    overflow-wrap: anywhere;
+    strong { font-variant-numeric: tabular-nums; }
+    &:focus-visible, &:hover {
+      background: var(--color-accent-soft);
+      text-decoration: underline;
+      text-underline-offset: .2em;
+    }
+  }
+
+  .coast-request .details p { margin-block: .25rem; }
+  .coast-history { margin-block-start: var(--space-md); }
+  .coast-history summary { cursor: pointer; padding-block: .55rem; }
+  .coast-actions {
+    margin-block-start: var(--space-md);
+    > button { min-height: 44px; white-space: normal; }
+  }
+
+  .badge.coast-good,
+  .badge:is([data-status="confirmed"], [data-status="completed"]) {
+    background: var(--color-success-soft);
+    border-color: var(--color-success);
+    color: var(--color-success);
+  }
+
+  .badge:is([data-status="reviewing"], [data-status="quoted"], [data-status="accepted"]) {
+    background: var(--color-accent-soft);
+    color: var(--color-ink);
+  }
+
+  .coast-count {
+    margin-inline-start: .3em;
+    color: var(--color-muted);
+    font: 600 var(--text-sm)/1.5 var(--font-body);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .coast-catalog-row { align-items: start; }
+}
+@media (max-width: 40rem) {
+  .coast-ops .coast-catalog-row > .preview { width: 76px; height: 56px; }
+  .coast-ops .coast-card .row { overflow-wrap: anywhere; }
+  .coast-ops .coast-actions > button { flex: 1 1 auto; }
+}

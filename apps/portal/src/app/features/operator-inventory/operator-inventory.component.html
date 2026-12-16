@@ -1,9 +1,9 @@
 <ion-content
-  ><main class="workspace">
+  ><main class="workspace coast-ops">
     <div class="toolbar">
       <div>
-        <span class="kicker">Catálogo y disponibilidad</span>
-        <h1>Lo que tu agencia ofrece.</h1>
+        <span class="kicker">Operación</span>
+        <h1>Catálogo y disponibilidad</h1>
         <p>
           {{ catalog.records().length }} de
           {{ product.agency()?.listingLimit }} fichas incluidas.
@@ -13,7 +13,7 @@
         Nueva ficha
       </button>
     </div>
-    <nav>
+    <nav class="coast-nav" aria-label="Secciones de la agencia">
       <a routerLink="/operator">Resumen</a
       ><a routerLink="/operator/reservas">Reservas</a
       ><a routerLink="/operator/producto">Marca y equipo</a>
@@ -25,7 +25,7 @@
       <p class="success" role="status">{{ message() }}</p>
     }
     @if (editing()) {
-      <form class="panel" #listingForm="ngForm" (ngSubmit)="save()">
+      <form class="panel coast-card" #listingForm="ngForm" (ngSubmit)="save()">
         <h2>{{ draft.id ? "Editar ficha" : "Crear ficha" }}</h2>
         <div class="form-grid">
           <label
@@ -191,10 +191,10 @@
         </div>
       </form>
     }
-    <section class="panel">
+    <section class="panel coast-card">
       <h2>Tus fichas</h2>
       @for (item of catalog.records(); track item.id) {
-        <div class="row">
+        <div class="row coast-catalog-row">
           <img
             viajesImage
             class="preview"
@@ -205,21 +205,19 @@
             <strong>{{ item.name }}</strong>
             <p>
               {{ item.location }} · {{ item.price }} {{ item.currency }} ·
-              {{ item.stock }} unidades · {{ item.max_guests }} viajeros/unidad
+              {{ item.stock }} unidades de capacidad · {{ item.max_guests }} viajeros/unidad
             </p>
-            <span class="badge">{{
+            <span class="badge" [class.coast-good]="item.published">{{
               item.published ? "Publicada" : "Borrador"
             }}</span>
           </div>
           <div class="actions">
             <button class="secondary" [disabled]="busy()" (click)="edit(item)">
-              Editar</button
-            ><a
-              [routerLink]="['/oferta', item.slug]"
-              target="_blank"
-              rel="noopener"
-              >Ver ficha</a
-            >
+              Editar
+            </button>
+            @if (item.published) {
+              <a [routerLink]="['/oferta', item.slug]" target="_blank" rel="noopener">Ver ficha pública</a>
+            }
           </div>
         </div>
       } @empty {
@@ -229,8 +227,8 @@
         </p>
       }
     </section>
-    <form class="panel" #blockForm="ngForm" (ngSubmit)="block()">
-      <h2>Bloquear fechas</h2>
+    <form class="panel coast-card" #blockForm="ngForm" (ngSubmit)="block()">
+      <h2>Disponibilidad · bloquear fechas</h2>
       <p>
         El intervalo incluye la entrada y excluye la salida. Los bloqueos
         impiden nuevas confirmaciones.
@@ -272,8 +270,8 @@
         </button>
       </div>
     </form>
-    <section class="panel">
-      <h2>Bloqueos registrados</h2>
+    <section class="panel coast-card">
+      <h2>Bloqueos registrados <span class="coast-count">{{ blocks().length }}</span></h2>
       @for (block of blocks(); track block.id) {
         <div class="row">
           <div>
@@ -294,7 +292,7 @@
         <p>No hay fechas bloqueadas.</p>
       }
     </section>
-    <section class="panel">
+    <section class="panel coast-card">
       <h2>Imágenes de la agencia</h2>
       <p>
         Últimas 100 imágenes subidas al VPS. Puedes eliminar imágenes que no

@@ -1,5 +1,5 @@
 <ion-content
-  ><main class="workspace">
+  ><main class="workspace coast-ops">
     @if (!auth.profile()?.tenantId) {
       <div class="workspace narrow">
         <span class="kicker">Para agencias de viajes</span>
@@ -12,7 +12,7 @@
         @if (error()) {
           <p class="error" role="alert">{{ error() }}</p>
         }
-        <form class="panel" #createForm="ngForm" (ngSubmit)="create()">
+        <form class="panel coast-card" #createForm="ngForm" (ngSubmit)="create()">
           <div class="form-grid">
             <label class="wide"
               >Nombre comercial<input
@@ -51,7 +51,7 @@
     } @else {
       <span class="kicker">Configuración de agencia</span>
       <h1>{{ product.config().branding.productName }}</h1>
-      <nav>
+      <nav class="coast-nav" aria-label="Secciones de la agencia">
         <a routerLink="/operator">Resumen</a
         ><a routerLink="/operator/inventario">Catálogo y cupos</a
         ><a routerLink="/operator/reservas">Reservas</a
@@ -82,7 +82,7 @@
         }}</a>
       </p>
       @if (isOwner) {
-        <form class="panel" #brandForm="ngForm" (ngSubmit)="save()">
+        <form class="panel coast-card" #brandForm="ngForm" (ngSubmit)="save()">
           <h2>Marca y contacto</h2>
           <div class="form-grid">
             <label
@@ -129,7 +129,7 @@
             </button>
           </div>
         </form>
-        <section class="panel">
+        <section class="panel coast-card">
           <h2>Equipo</h2>
           <p>
             El propietario gestiona la marca y el equipo. Los agentes gestionan
@@ -179,7 +179,7 @@
           </p>
           <div class="plan-grid">
             @for (plan of plans; track plan.id) {
-              <article class="panel">
+              <article class="panel coast-card">
                 <h3>{{ plan.name }}</h3>
                 <p>{{ plan.description }}</p>
                 <strong>{{

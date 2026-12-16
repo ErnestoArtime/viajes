@@ -1,16 +1,16 @@
 <ion-content
-  ><main class="workspace">
+  ><main class="workspace coast-ops">
     <div class="toolbar">
       <div>
         <span class="kicker">{{ product.config().branding.productName }}</span>
-        <h1>Tu operación, al día.</h1>
+        <h1>Panel de la agencia</h1>
         <p>Solicitudes, disponibilidad y resultados de tu agencia.</p>
       </div>
       <button class="secondary" [disabled]="loading()" (click)="load()">
         {{ loading() ? "Actualizando…" : "Actualizar" }}
       </button>
     </div>
-    <nav>
+    <nav class="coast-nav" aria-label="Secciones de la agencia">
       <a routerLink="/operator/inventario">Catálogo y cupos</a
       ><a routerLink="/operator/reservas" [queryParams]="{ ref: null }"
         >Solicitudes y reservas</a
@@ -37,9 +37,27 @@
         No se pudo cargar la bandeja: {{ inboxError() }}
       </p>
     }
+    @if (data(); as dashboard) {
+      <section class="metrics" aria-label="Resumen operativo">
+        <a class="metric coast-metric" routerLink="/operator/inventario">
+          Fichas publicadas<strong
+            >{{ dashboard.published }} / {{ dashboard.listings }}</strong
+          >
+        </a>
+        <a class="metric coast-metric" routerLink="/operator/reservas">
+          Pendientes de acción<strong>{{ dashboard.pending }}</strong>
+        </a>
+        <a class="metric coast-metric" routerLink="/operator/reservas">
+          Reservas confirmadas<strong>{{ dashboard.confirmed }}</strong>
+        </a>
+        <a class="metric coast-metric" routerLink="/operator/reservas">
+          Solicitudes recibidas<strong>{{ dashboard.requests }}</strong>
+        </a>
+      </section>
+    }
     @if (inbox(); as work) {
       <div class="inbox-grid">
-        <section class="panel inbox-panel" aria-labelledby="arrivals-heading">
+        <section class="panel coast-card inbox-panel" aria-labelledby="arrivals-heading">
           <h2 id="arrivals-heading">Llegadas</h2>
           <h3>
             Hoy en La Habana <span class="counter">{{ work.today.count }}</span>
@@ -67,7 +85,7 @@
             "
           />
         </section>
-        <section class="panel inbox-panel" aria-labelledby="quotes-heading">
+        <section class="panel coast-card inbox-panel" aria-labelledby="quotes-heading">
           <h2 id="quotes-heading">Seguimiento de cotizaciones</h2>
           <p class="inbox-note">
             Solo cotizaciones pendientes de respuesta. Hora de La Habana.
@@ -159,25 +177,9 @@
       }
     </ng-template>
     @if (data(); as dashboard) {
-      <section class="metrics" aria-label="Resumen operativo">
-        <div class="metric">
-          Fichas publicadas<strong
-            >{{ dashboard.published }} / {{ dashboard.listings }}</strong
-          >
-        </div>
-        <div class="metric">
-          Pendientes de acción<strong>{{ dashboard.pending }}</strong>
-        </div>
-        <div class="metric">
-          Reservas confirmadas<strong>{{ dashboard.confirmed }}</strong>
-        </div>
-        <div class="metric">
-          Solicitudes recibidas<strong>{{ dashboard.requests }}</strong>
-        </div>
-      </section>
       @if (dashboard.advanced) {
-        <section class="panel">
-          <h2>Resultados comerciales</h2>
+        <section class="panel coast-card">
+          <h2>Ventas y cobros</h2>
           <p>
             Importes confirmados y cobros registrados por tu equipo, separados
             por moneda. Las cancelaciones quedan fuera de las ventas
