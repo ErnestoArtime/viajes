@@ -2,10 +2,13 @@ import { TravelImageDirective } from "../../shared/travel-image.directive";
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  PLATFORM_ID,
   computed,
   inject,
   signal,
 } from "@angular/core";
+import { DOCUMENT, isPlatformBrowser } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { IonButton, IonContent, IonIcon } from "@ionic/angular/standalone";
@@ -22,7 +25,7 @@ import {
 import { toSignal } from "@angular/core/rxjs-interop";
 import { CatalogService } from "../../core/services/catalog.service";
 import { TenantProductService } from "@viajes/tenant-config";
-import { accommodationDate, formatStayDate, isAccommodation, readStay, validStayDates } from "../../core/utils/stay-criteria";
+import { accommodationDate, formatStayDate, isAccommodation, readStay, validItineraryDate, validStayDates } from "../../core/utils/stay-criteria";
 import { TravelStore } from "../../core/services/travel-store.service";
 
 @Component({
@@ -90,10 +93,27 @@ export class ListingDetailComponent {
   protected readonly amenities = computed(() => (this.listing()?.amenities ?? []).filter((amenity) =>
     !this.accommodation() || !/^(?:reserva|confirmacion) instantanea?$/i.test(amenity.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim()),
   ));
-  protected readonly minDate = new Date().toISOString().slice(0, 10);
+  protected readonly minDate = signal(accommodationDate());
+  protected readonly validItineraryDate = validItineraryDate;
   protected readonly itineraryFeedback = signal<string | null>(null);
   protected itineraryDate = "";
   constructor() {
+    const destroy = inject(DestroyRef);
+    const document = inject(DOCUMENT);
+    if (isPlatformBrowser(inject(PLATFORM_ID)) && document.defaultView) {
+      const browser = document.defaultView;
+      const update = () => {
+        if (!document.hidden) this.refreshItineraryMinDate();
+      };
+      const interval = browser.setInterval(update, 15_000);
+      document.addEventListener("visibilitychange", update);
+      browser.addEventListener("focus", update);
+      destroy.onDestroy(() => {
+        browser.clearInterval(interval);
+        document.removeEventListener("visibilitychange", update);
+        browser.removeEventListener("focus", update);
+      });
+    }
     addIcons({
       arrowBackOutline,
       calendarOutline,
@@ -118,7 +138,17 @@ export class ListingDetailComponent {
     this.pendingConflict.set(false);
     void this.router.navigate(["/viajes"], { queryParams: this.agencyQuery(), queryParamsHandling: "replace" });
   }
+  protected refreshItineraryMinDate(): string {
+    const today = accommodationDate();
+    this.minDate.set(today);
+    return today;
+  }
+
   protected addToItinerary(listingId: string): void {
+    if (!validItineraryDate(this.itineraryDate, this.refreshItineraryMinDate())) {
+      this.itineraryFeedback.set("Elige una fecha de hoy en adelante (hora de Cuba).");
+      return;
+    }
     const added = this.travelStore.addToItinerary(
       listingId,
       this.itineraryDate,

@@ -8,7 +8,7 @@ import {
 import { isPlatformBrowser } from "@angular/common";
 import { TravelListing } from "@viajes/domain";
 import { TenantProductService } from "@viajes/tenant-config";
-import { combineStays, isAccommodation, sameStay, type StayCriteria } from "../utils/stay-criteria";
+import { combineStays, isAccommodation, sameStay, validItineraryDate, type StayCriteria } from "../utils/stay-criteria";
 import { CatalogService } from "./catalog.service";
 import {
   CartItem,
@@ -152,8 +152,7 @@ export class TravelStore {
   addToItinerary(listingId: string, date: string): boolean {
     if (
       !this.validListingIds().has(listingId) ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-      date < new Date().toISOString().slice(0, 10) ||
+      !validItineraryDate(date) ||
       this.state().itinerary.some(
         (item) => item.listingId === listingId && item.date === date,
       )

@@ -113,7 +113,8 @@
               <span>Guárdalo en tu itinerario</span
               ><input
                 [(ngModel)]="itineraryDate"
-                [min]="minDate"
+                [min]="minDate()"
+                (focus)="refreshItineraryMinDate()"
                 type="date"
                 aria-label="Fecha para el itinerario"
               />
@@ -125,7 +126,7 @@
             </div>
             <ion-button
               fill="outline"
-              [disabled]="!itineraryDate || itineraryDate < minDate"
+              [disabled]="!validItineraryDate(itineraryDate, minDate())"
               (click)="addToItinerary(item.id)"
               ><ion-icon name="calendar-outline" slot="start"></ion-icon
               >Añadir</ion-button
