@@ -42,6 +42,10 @@ export function accommodationDate(now = new Date()): string {
   const parts = cubaDay.formatToParts(now);
   return ["year","month","day"].map((type) => parts.find((part) => part.type === type)?.value ?? "").join("-");
 }
+export function validItineraryDate(date: string, minDate = accommodationDate()): boolean {
+  return validIsoDate(date) && date >= minDate;
+}
+
 const readableDay = new Intl.DateTimeFormat("es-CU", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 export function formatStayDate(value: string): string {
   return validIsoDate(value) ? readableDay.format(new Date(value + "T00:00:00Z")) : "Por definir";
