@@ -67,6 +67,8 @@ export class OperatorInventoryComponent {
   protected readonly message = signal<string | null>(null);
   protected readonly editing = signal(false);
   protected readonly blocks = signal<Block[]>([]);
+  protected readonly blocksStatus = signal<"loading" | "ready" | "error">("loading");
+  private blocksRevision = 0;
   private readonly mediaFiles = signal<Media[]>([]);
   protected readonly mediaStatus = signal<"loading" | "ready" | "error">(
     "loading",
@@ -234,21 +236,34 @@ export class OperatorInventoryComponent {
     }, "Imagen no utilizada eliminada del servidor.");
   }
   protected async block(): Promise<void> {
+    if (this.blocksStatus() !== "ready" || !this.blockListing ||
+        !this.blockStart || !this.blockEnd || this.blockStart >= this.blockEnd ||
+        !this.blockReason.trim()) return;
+
+    const draft = {
+      p_listing: this.blockListing,
+      p_start: this.blockStart,
+      p_end: this.blockEnd,
+      p_reason: this.blockReason,
+    };
     await this.action(async () => {
-      const { error } = await this.client!.rpc("set_availability_block", {
-        p_listing: this.blockListing,
-        p_start: this.blockStart,
-        p_end: this.blockEnd,
-        p_reason: this.blockReason,
-      });
+      const { error } = await this.client!.rpc("set_availability_block", draft);
       if (error) throw error;
-      this.blockStart = "";
-      this.blockEnd = "";
-      this.blockReason = "";
+      if (
+        draft.p_listing === this.blockListing &&
+        draft.p_start === this.blockStart &&
+        draft.p_end === this.blockEnd &&
+        draft.p_reason === this.blockReason
+      ) {
+        this.blockStart = "";
+        this.blockEnd = "";
+        this.blockReason = "";
+      }
       await this.loadBlocks();
     }, "Fechas bloqueadas.");
   }
   protected async removeBlock(block: Block): Promise<void> {
+    if (this.blocksStatus() !== "ready" || !this.blocks().some((row) => row.id === block.id)) return;
     await this.action(async () => {
       const { error } = await this.client!.rpc("set_availability_block", {
         p_listing: block.listing_id,
@@ -267,13 +282,21 @@ export class OperatorInventoryComponent {
       this.catalog.records().find((item) => item.id === id)?.name || "Ficha"
     );
   }
-  private async loadBlocks(): Promise<void> {
-    const { data, error } = await this.client!.from("availability_blocks")
-      .select("*")
-      .eq("tenant_id", this.product.config().tenantId)
-      .order("starts_on");
-    if (error) this.error.set(productError(error));
-    else this.blocks.set(data);
+  protected async loadBlocks(): Promise<void> {
+    const revision = ++this.blocksRevision;
+    this.blocksStatus.set("loading");
+    try {
+      const { data, error } = await this.client!.from("availability_blocks")
+        .select("*")
+        .eq("tenant_id", this.product.config().tenantId)
+        .order("starts_on");
+      if (revision !== this.blocksRevision) return;
+      if (error) throw error;
+      this.blocks.set(data ?? []);
+      this.blocksStatus.set("ready");
+    } catch {
+      if (revision === this.blocksRevision) this.blocksStatus.set("error");
+    }
   }
   private async action(
     work: () => Promise<void>,
