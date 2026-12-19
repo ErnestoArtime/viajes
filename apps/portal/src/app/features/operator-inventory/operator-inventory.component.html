@@ -264,14 +264,24 @@
             placeholder="Mantenimiento, cierre o venta externa"
         /></label>
         <button
-          [disabled]="busy() || blockForm.invalid || blockStart >= blockEnd"
+          [disabled]="busy() || blocksStatus() !== 'ready' || blockForm.invalid || blockStart >= blockEnd"
         >
           Bloquear intervalo
         </button>
       </div>
     </form>
     <section class="panel coast-card">
-      <h2>Bloqueos registrados <span class="coast-count">{{ blocks().length }}</span></h2>
+      <h2>Bloqueos registrados
+        @if (blocksStatus() === "ready") {
+          <span class="coast-count">{{ blocks().length }}</span>
+        }
+      </h2>
+      @if (blocksStatus() === "loading") {
+        <p role="status">Consultando bloqueos…</p>
+      } @else if (blocksStatus() === "error") {
+        <p role="status">No se pudo actualizar la lista de bloqueos. Los datos visibles pueden estar desactualizados.</p>
+        <button type="button" class="secondary" [disabled]="busy()" (click)="loadBlocks()">Reintentar consulta</button>
+      }
       @for (block of blocks(); track block.id) {
         <div class="row">
           <div>
@@ -282,14 +292,16 @@
           </div>
           <button
             class="secondary"
-            [disabled]="busy()"
+            [disabled]="busy() || blocksStatus() !== 'ready'"
             (click)="removeBlock(block)"
           >
             Retirar bloqueo
           </button>
         </div>
       } @empty {
-        <p>No hay fechas bloqueadas.</p>
+        @if (blocksStatus() === "ready") {
+          <p>No hay fechas bloqueadas.</p>
+        }
       }
     </section>
     <section class="panel coast-card">
