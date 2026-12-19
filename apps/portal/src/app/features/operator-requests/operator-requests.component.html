@@ -236,9 +236,7 @@
               }
             }
             @if (
-              ["accepted", "confirmed", "completed"].includes(request.status) &&
-              request.quote &&
-              outstanding(request) > 0
+              canOpenPayment(request) && paymentId() !== request.id
             ) {
               <button
                 class="secondary"
@@ -368,6 +366,9 @@
             (ngSubmit)="recordPayment(request)"
           >
             <h3>Registrar un cobro recibido</h3>
+            @if (!receiptIsCurrent(request.id)) {
+              <p role="status">La reserva, la cotización o el saldo cambió. Conservamos lo escrito para que puedas revisarlo. Cancela este borrador antes de iniciar otro cobro.</p>
+            }
             <p>
               Esto registra un pago recibido por tu agencia; no realiza cargos
               bancarios.
@@ -397,7 +398,7 @@
                   maxlength="200"
               /></label>
               <div class="actions wide">
-                <button [disabled]="busy() || paymentForm.invalid">
+                <button [disabled]="busy() || paymentForm.invalid || !receiptIsCurrent(request.id)">
                   Registrar cobro</button
                 ><button
                   type="button"
