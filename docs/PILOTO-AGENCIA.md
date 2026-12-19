@@ -46,3 +46,10 @@ Pendiente de ejecutar en el piloto autenticado con base de datos desechable. Pre
 3. Si la referencia no aparece tras recargar o el reenvío generaría otra solicitud, registrar la regresión. En un resultado ambiguo la recuperación debe empezar con la consulta de **Mis solicitudes**, no con un reenvío automático. Es una solicitud, no una reserva confirmada. No guardar datos de contacto ni notas en el navegador para implementar la recuperación.
 
 El ensayo aislado del cliente muestra que conserva el identificador del intento en la misma pantalla, pero genera otro tras recargar. Eso no demuestra que el servidor real acepte dos solicitudes; este caso del piloto debe comprobarlo.
+
+
+### Cobro manual con dos operadores (pendiente de ensayo aislado)
+
+1. En una reserva ficticia confirmada con saldo, A abre «Registrar cobro» desde Ventas con filtro «Todos» y anota un importe y una referencia ficticios. B cancela la reserva. A actualiza la lista sin cambiar el filtro: aparece el aviso, el formulario conserva el borrador y no admite registrar el cobro.
+2. Repetir con un abono de B que cambie el saldo y, si el ciclo de cotización lo permite, con una nueva cotización o moneda. Confirmar que A puede cancelar el borrador y que el siguiente formulario muestra el saldo vigente. Con una reserva sin cambios, comprobar que se registra un único recibo con el importe y la moneda correctos.
+3. Probar por separado qué rechaza la base si B cambia la reserva después de la última lectura de A. El RPC existente no recibe la identidad ni la moneda esperadas de la cotización; el bloqueo visual no cierra esa ventana ni sustituye las reglas del servidor.

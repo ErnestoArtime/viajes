@@ -18,6 +18,7 @@ import {
   QuoteRequestStatus,
   requestStatusLabels,
 } from "../../core/services/operator-requests.repository";
+import { receiptSnapshot, sameReceiptSnapshot } from "../../core/utils/receipt-draft";
 import { arrivalReference, bookingLedger } from "../../core/utils/booking-ledger";
 import { nextQuoteDelay, quoteIsExpired } from "../../core/utils/quote-clock";
 import { quoteDeadline, quoteDeadlineFromHavanaInput } from "../../core/utils/operation-window";
@@ -69,6 +70,8 @@ export class OperatorRequestsComponent {
   protected quoteDeposit = 0;
   protected quoteCommission = 0;
   protected readonly paymentId = signal<string | null>(null);
+  private openedReceipt: ReturnType<typeof receiptSnapshot> = null;
+  protected readonly canOpenPayment = receiptSnapshot;
   protected paymentAmount = 0;
   protected paymentMethod = "transfer";
   protected paymentReference = "";
@@ -222,20 +225,35 @@ export class OperatorRequestsComponent {
   protected outstanding(request: OperatorQuoteRequest): number {
     return bookingLedger(request.quote?.amount ?? 0, request.payments).outstanding;
   }
+  protected receiptIsCurrent(requestId: string): boolean {
+    const current = this.requests().find((row) => row.id === requestId);
+    return sameReceiptSnapshot(this.openedReceipt, current ? receiptSnapshot(current) : null);
+  }
   protected openPayment(request: OperatorQuoteRequest): void {
-    this.paymentId.set(request.id);
-    this.paymentAmount = this.outstanding(request);
+    if (this.busy() || this.rowsBlocked()) return;
+    const current = this.requests().find((row) => row.id === request.id);
+    if (!current) return;
+    const snapshot = receiptSnapshot(current);
+    if (!snapshot) return;
+    this.openedReceipt = snapshot;
+    this.paymentId.set(current.id);
+    this.paymentAmount = snapshot.outstanding;
     this.paymentReference = "";
     this.paymentMethod = "transfer";
   }
   protected async recordPayment(request: OperatorQuoteRequest): Promise<void> {
+    if (this.busy() || this.rowsBlocked() || this.paymentId() !== request.id) return;
+    if (!this.receiptIsCurrent(request.id)) {
+      this.error.set("La reserva, la cotización o el saldo cambió. Revisa el cobro antes de registrarlo.");
+      return;
+    }
+    const amount = this.paymentAmount, reference = this.paymentReference.trim();
+    if (!Number.isFinite(amount) || amount < 0.01 || amount > this.openedReceipt!.outstanding || !reference) {
+      this.error.set("Revisa el importe y la referencia del cobro.");
+      return;
+    }
     await this.action(async () => {
-      await this.repository.recordPayment(
-        request.id,
-        this.paymentAmount,
-        this.paymentMethod,
-        this.paymentReference.trim(),
-      );
+      await this.repository.recordPayment(request.id, amount, this.paymentMethod, reference);
       this.paymentId.set(null);
       await this.load();
     }, "Cobro manual registrado.");
